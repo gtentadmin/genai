@@ -1,0 +1,10 @@
+# Runtime agent session data — generated at runtime, not primitives
+Getraind/.agents/
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# macOS
+.DS_Store
