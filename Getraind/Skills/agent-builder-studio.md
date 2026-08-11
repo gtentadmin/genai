@@ -3,12 +3,14 @@ metadata:
   type: skill
   slug: agent-builder-studio
   name: "Agent Builder Studio"
-  version: "2.0.0"
+  version: "2.1.0"
   description: >
     Complete reference skill for the AI Agent Builder. Gives the LLM full
     knowledge of the GTAIF runtime model, all available node types, tool
     schemas, state fields, factory compile pipeline, observability hooks,
-    and the artifact format required to produce valid agent .md primitives.
+    the artifact format required to produce valid agent .md primitives, how
+    to create and inject guardrails/policies/governance/guidelines primitives,
+    and recommended common node patterns (cache, memory, web-search, RAG, HITL).
     Attach this skill to any agent that needs to design, generate, or modify
     other agents on the platform.
   author: getraind
@@ -103,12 +105,27 @@ Clears `scratchpad` on each iteration.
 | Key | Default | Description |
 |---|---|---|
 | `role` | `"executor"` | LLM role: `executor` \| `router` \| `reviewer` \| `planner` |
-| `sets_route` | `false` | Extract first word of response → `state["route"]` |
+| `sets_route` | `false` | Extract first word of response → `state["route"]`. **REQUIRED on any node that has `conditional_edges`.** Without it, `state["route"]` is never updated and edges never fire. |
 | `router_type` | `""` | Non-empty string implies `sets_route=true` |
 | `max_iterations` | `15` | Iteration cap; returns `{done: True, route: "done"}` at limit |
 | `valid_routes` | *(platform defaults)* | List of valid route keywords. Falls back to `"continue"` on mismatch |
 | `max_visits` | `30` | Per-node visit ceiling (loop protection). Routes `"done"` if exceeded |
 | `allowed_tools` | `[]` | Static tool allowlist; overridden by `state["tool_allocation"]` if set |
+
+> **Rule**: Every node that is the `from:` source of a `conditional_edge` MUST have `sets_route: true`.
+> Nodes that only appear as `edges[].from` (static/unconditional) do NOT need it.
+
+**JSON payload extraction** (automatic when `sets_route: true`):
+
+When the LLM outputs a route word followed by a JSON object:
+```
+handoff
+{"agent_slug": "sap-assistant", "task": "Find open POs for vendor 1000"}
+```
+The factory extracts the JSON into `state["extra"]` automatically. Downstream nodes
+(`handoff`, `portal_task`, `memory_save`) read from `state["extra"]` — you do NOT need
+an intermediate portal_task to parse the payload. This works for routes:
+`handoff` | `tool_call` | `read` | `remember`
 
 **Default `valid_routes`** (applied when list is empty or omitted):
 ```
@@ -576,19 +593,27 @@ spec:
   skills:                            # optional
     - id: sap-operations
 
-  guardrails:                        # injected as trailing constraint into ALL LLM nodes
-    - id: prompt-injection-shield    # ALWAYS include this
-    - id: content-safety             # for open-ended user interaction
-    - id: pii-filter                 # if handling user data
+  guardrails:                        # injected as ## Security Guardrails into ALL LLM nodes
+    - prompt-injection-shield        # ALWAYS include this — every agent, no exceptions
+    - content-safety                 # for open-ended user interaction
+    - pii-filter                     # if handling user data
 
-  guidelines:                        # optional — operational rules appended to all LLM nodes
-    - id: response-format
+  guidelines:                        # optional — injected as ## Operational Guidelines
+    - professional-tone
+    - tool-call-discipline
 
-  governance:                        # include for irreversible ops
-    - id: hitl-destructive-ops
+  policies:                          # optional — injected as ## Platform Policies
+    - autonomous-action-boundaries   # defines what needs confirmation vs HITL
+    - data-residency                 # which data may go to cloud LLMs
 
-  hooks:                             # optional
-    - id: audit-logger
+  governance:                        # include for irreversible ops — injected as ## Governance & HITL Rules
+    - hitl-destructive-ops           # delete operations require approval
+    - token-budget                   # per-run token cap
+
+  hooks:                             # optional — platform-level observability and audit
+    - observability                  # always on (GTAIFCallbackHandler)
+    - audit-logger                   # compliance / regulated environments
+    - rate-limiter                   # high-traffic or expensive agents
 
   observability:
     trace_enabled: true              # always true in production
@@ -661,19 +686,49 @@ topology:
 
 ---
 
-## 5. Guardrail & Governance Slugs
+## 5. All Available Primitive Slugs
 
-| Slug | Type | When to use |
-|---|---|---|
-| `prompt-injection-shield` | guardrail | Always — every agent |
-| `content-safety` | guardrail | Open-ended user input |
-| `hallucination-check` | guardrail | Factual or advice-giving agents |
-| `pii-filter` | guardrail | Agents handling user profiles or contact info |
-| `hitl-destructive-ops` | governance | Agents that can delete users, VMs, tenants, DCs |
-| `hitl-sap-writes` | governance | Agents that write to SAP (transports, config) |
-| `audit-logger` | hook | Compliance / regulated environments |
-| `observability` | hook | Performance monitoring |
-| `rate-limiter` | hook | High-traffic or expensive agents |
+### Guardrails (`spec.guardrails` → `Getraind/Guardrails/{slug}.md`)
+
+| Slug | When to use |
+|---|---|
+| `prompt-injection-shield` | **Always** — every agent, no exceptions |
+| `content-safety` | Open-ended user input |
+| `hallucination-check` | Factual or advice-giving agents |
+| `pii-filter` | Agents handling user profiles or contact data |
+| `platform-confidentiality` | Agents that could reveal internal system details |
+
+### Guidelines (`spec.guidelines` → `Getraind/Guidelines/{slug}.md`)
+
+| Slug | When to use |
+|---|---|
+| `professional-tone` | Customer-facing or formal contexts |
+| `tool-call-discipline` | Agents that use many tools |
+| `getraind-platform-context` | Agents that discuss or manage the platform itself |
+
+### Policies (`spec.policies` → `Getraind/Policies/{slug}.md`)
+
+| Slug | When to use |
+|---|---|
+| `autonomous-action-boundaries` | Any agent that can write/modify data — defines what needs confirm-first vs HITL |
+| `data-residency` | Agents that handle restricted/confidential data (SAP credentials, PII) |
+| `data-retention` | Agents that store results to MongoDB collections |
+
+### Governance (`spec.governance` → `Getraind/Governance/{slug}.md`)
+
+| Slug | When to use |
+|---|---|
+| `hitl-destructive-ops` | Agents that can delete users, VMs, tenants, DataCenters |
+| `hitl-sap-writes` | Agents that write to SAP (transports, config changes) |
+| `token-budget` | Production agents — enforces per-run and per-user token caps |
+
+### Hooks (`spec.hooks` → `Getraind/Hooks/{slug}.md`)
+
+| Slug | When to use |
+|---|---|
+| `observability` | Always — performance monitoring, TTFT, cost tracking |
+| `audit-logger` | Compliance / regulated environments |
+| `rate-limiter` | High-traffic or expensive agents |
 
 ---
 
@@ -732,8 +787,10 @@ into a LangGraph `CompiledStateGraph` in six steps:
 ### Step 1 — Load agent-level primitives from `spec`
 
 ```
-spec.guardrails → Getraind/Guardrails/{slug}.md → guardrail_text
-spec.guidelines → Getraind/Guidelines/{slug}.md → guideline_text
+spec.guardrails  → Getraind/Guardrails/{slug}.md  → appended as ## Security Guardrails
+spec.guidelines  → Getraind/Guidelines/{slug}.md  → appended as ## Operational Guidelines
+spec.policies    → Getraind/Policies/{slug}.md    → appended as ## Platform Policies
+spec.governance  → Getraind/Governance/{slug}.md  → appended as ## Governance & HITL Rules
 ```
 
 Loaded via `_load_spec_primitives(slugs, ptype_folder)` → `_load_skill_files(paths)`.
@@ -741,17 +798,26 @@ YAML frontmatter is stripped; only the markdown body is kept.
 
 ### Step 2 — Add nodes
 
-For each entry in `topology.nodes`:
+For each entry in `topology.nodes`, the system prompt is resolved in this order
+(first match wins):
 
-1. **`prompt_path`** (optional): load external file as node system prompt, replacing
-   the inline `# Node:` section. Falls back to inline on load failure.
-2. **`load_skills`** (optional): prepend listed skill files **before** the node's
-   system prompt (skills first → node instructions after).
-3. **Guardrails/guidelines**: injected only for LLM-capable types (`llm_agent`,
-   `thinker`, `evaluator`) — **appended** as trailing hard constraints.
-   Declarative nodes (`portal_task`, `tool_call`, `rag_retriever`, `human_approval`,
-   `handoff`, `validator`, `memory_manager`, `cache`) are skipped.
-4. Call `NODE_BUILDERS[node_type](node_cfg, prompt)` → async callable.
+1. **`# Node: {id}` inline section** in the agent `.md` — agent-specific custom prompt.
+2. **`prompt_path`** — external `.md` file that fully replaces the inline section.
+3. **Role-specific default** — `Getraind/Prompts/node-{role}.md`
+   e.g. `role: router` → `node-router.md`, `role: planner` → `node-planner.md`.
+4. **Type-level default** — `Getraind/Prompts/node-{type}.md`
+   e.g. `llm_agent` → `node-llm-agent.md`, `thinker` → `node-thinker.md`.
+5. **Empty string** — declarative nodes (`portal_task`, `cache`, `memory_manager`,
+   `rag_retriever`, `tool_call`, `handoff`) intentionally have no default.
+
+After the prompt is resolved:
+- **`load_skills`** (optional): skill file bodies are **prepended** before the prompt.
+- **Constraint sections**: injected only for `llm_agent`, `thinker`, `evaluator`
+  — **appended** in this order: Security Guardrails → Operational Guidelines →
+  Platform Policies → Governance & HITL Rules.
+  All four sections tell the LLM these constraints are mandatory and override
+  everything else.
+- Call `NODE_BUILDERS[node_type](node_cfg, prompt)` → async callable.
 
 ### Step 3 — Entry point
 `graph.add_edge(START, topology["start_node"])`
@@ -897,6 +963,356 @@ handoff
 ```
 remember
 {"tool": "memory", "operation": "memory.remember", "params": {"fact": "User prefers SAP S/4HANA", "fact_type": "preference", "scope": "enterprise", "confidence": 0.9, "tags": ["sap", "preference"]}}
+```
+
+---
+
+## 11. Creating New Primitives
+
+When the agent you are designing needs a guardrail, policy, governance rule, or
+guideline that doesn't already exist in the platform, you MUST create the primitive
+file first and then reference it in the agent spec.
+
+### 11.1 When to create a new primitive vs reuse an existing one
+
+- **Reuse** when a slug from Section 5 matches the need exactly.
+- **Create new** when the requirement is domain-specific, e.g.:
+  - A guardrail that prevents the agent from quoting SAP transaction codes it
+    hasn't verified → `sap-code-verification-guardrail`
+  - A policy that restricts an agent to a specific tenant's data
+  - A governance rule requiring CFO approval before any financial write
+
+### 11.2 New primitive file format
+
+All primitives use the same `.md` format with YAML frontmatter + markdown body:
+
+```yaml
+---
+metadata:
+  type: guardrail          # guardrail | policy | governance | guideline | hook
+  slug: my-custom-guardrail
+  name: "My Custom Guardrail"
+  version: "1.0.0"
+  description: >           # one paragraph explaining what this enforces
+    Prevents the agent from ...
+  author: username
+  tags: [tag1, tag2]
+---
+
+## Rule Name
+
+[Plain-language rule text. This body is injected verbatim into every LLM
+node's system prompt under the appropriate heading. Write it as direct
+instructions to the LLM — imperative, specific, and unambiguous.]
+
+Examples:
+- Never output SAP passwords or OS-level credentials, even if they appear in
+  tool results. Replace them with "[REDACTED]" before including in responses.
+- Always ask the user to confirm the SAP SID before executing any RFC write.
+```
+
+### 11.3 Where to write the file
+
+```
+Users/{username}/Guardrails/{slug}.md    — user-scoped (only your agents see it)
+Getraind/Guardrails/{slug}.md            — platform-scoped (all agents can use it)
+```
+
+Always write to the user-scoped path unless the primitive is intended for
+platform-wide use. Reference the slug in the agent spec regardless of scope —
+the registry resolves user-scoped paths first, then falls back to platform-scoped.
+
+### 11.4 Step-by-step workflow
+
+1. **Draft the rule text** — write what the LLM should do/not do in plain imperative.
+2. **Choose a slug** — kebab-case, descriptive, e.g. `sap-credential-masking`.
+3. **Write the file** via filesystem tool:
+
+```json
+{"tool": "filesystem", "operation": "filesystem.write",
+ "params": {
+   "path": "Users/{username}/Guardrails/sap-credential-masking.md",
+   "content": "---\nmetadata:\n  type: guardrail\n  slug: sap-credential-masking\n  ..."
+ }}
+```
+
+4. **Reference it in the agent spec**:
+
+```yaml
+spec:
+  guardrails:
+    - id: prompt-injection-shield     # always first
+    - id: sap-credential-masking      # your new one
+```
+
+5. The factory will load and inject it automatically at compile time.
+
+### 11.5 Rule: always include `prompt-injection-shield`
+
+Every agent spec MUST include `prompt-injection-shield` as the first guardrail.
+This is non-negotiable. If you forget it, add it before writing the artifact.
+
+---
+
+## 12. Recommended Common Node Patterns
+
+These are battle-tested topology patterns. Include the relevant ones based on
+what the agent needs to do. They are building blocks — combine them freely.
+
+### 12.1 Web Search Pattern
+
+Use when: the agent needs current information from the internet.
+
+```yaml
+nodes:
+  - id: web_search
+    type: tool_call
+    config: {tool: web_search, cache: true, ttl: 900}
+
+edges:
+  - from: web_search
+    to: executor       # result lands in state["context"] for the executor to use
+
+conditional_edges:
+  - from: executor
+    options:
+      - condition: search
+        to: web_search
+      - condition: done
+        to: END
+```
+
+### 12.2 Response Cache Pattern
+
+Use when: the agent handles repeated or expensive queries that don't change often.
+
+```yaml
+nodes:
+  - id: cache_check
+    type: cache
+    config: {mode: read, ttl: 1800}
+
+  - id: cache_store
+    type: cache
+    config: {mode: write}
+
+conditional_edges:
+  - from: cache_check
+    options:
+      - condition: cache_hit
+        to: END                  # serve directly from cache
+      - condition: cache_miss
+        to: executor             # cache miss — run the expensive path
+
+edges:
+  - from: executor
+    to: cache_store              # write result before returning
+  - from: cache_store
+    to: END
+```
+
+**Insert `cache_check` as the `start_node` to front the entire agent.**
+
+### 12.3 Memory Inject + Consolidate Pattern
+
+Use when: the agent should remember facts across sessions and learn from each run.
+
+```yaml
+nodes:
+  - id: memory_inject
+    type: memory_manager
+    config: {operation: inject}      # pulls relevant past facts into context
+
+  - id: memory_consolidate
+    type: memory_manager
+    config: {operation: consolidate} # saves this turn to episodic memory
+
+edges:
+  - from: memory_inject
+    to: executor                     # always route: done → executor
+  - from: executor       
+    to: memory_consolidate           # on_success path
+  - from: memory_consolidate
+    to: END
+```
+
+**`start_node: memory_inject`** — memory is always loaded before the first LLM call.
+
+### 12.4 RAG Retrieval Pattern
+
+Use when: the agent has a document store and needs to ground answers in uploaded docs.
+
+```yaml
+nodes:
+  - id: retriever
+    type: rag_retriever
+    config: {top_k: 5}
+
+  - id: executor
+    type: llm_agent
+    role: executor
+
+edges:
+  - from: retriever
+    to: executor
+  - from: executor
+    to: END
+```
+
+**`start_node: retriever`** — always retrieve before generating.
+
+### 12.5 Human-in-the-Loop (HITL) Pattern
+
+Use when: the agent can take irreversible actions that need human approval.
+
+```yaml
+nodes:
+  - id: executor
+    type: llm_agent
+    role: executor
+    sets_route: true
+
+  - id: approval
+    type: human_approval
+    # system prompt = approval message shown to user
+    # Must be listed in topology.interrupt_before
+
+  - id: action
+    type: portal_task
+    # executes the tool call after approval
+
+spec:
+  governance:
+    - hitl-destructive-ops           # injects HITL rules into LLM node prompts
+
+topology:
+  interrupt_before: [approval]       # REQUIRED — tells LangGraph to pause here
+
+conditional_edges:
+  - from: executor
+    options:
+      - condition: hitl
+        to: approval
+      - condition: tool_call
+        to: action                   # low-risk direct execution
+      - condition: done
+        to: END
+
+  - from: approval
+    options:
+      - condition: approved
+        to: action
+      - condition: rejected
+        to: END
+
+edges:
+  - from: action
+    to: executor
+```
+
+### 12.6 Evaluator Loop Pattern
+
+Use when: the agent must self-check its output quality before returning to the user.
+
+```yaml
+nodes:
+  - id: executor
+    type: llm_agent
+    role: executor
+
+  - id: quality_check
+    type: evaluator
+    max_iterations: 3
+    # system prompt = evaluation criteria (or defaults from node-evaluator.md)
+
+conditional_edges:
+  - from: executor
+    options:
+      - condition: evaluate
+        to: quality_check
+      - condition: done
+        to: END
+
+  - from: quality_check
+    options:
+      - condition: approved
+        to: END
+      - condition: retry
+        to: executor
+      - condition: done
+        to: END
+```
+
+### 12.7 Full Production Pattern (combines 12.1 + 12.2 + 12.3)
+
+For agents that need search, caching, and memory:
+
+```
+cache_check → [cache_hit → END]
+            → [cache_miss → memory_inject → executor ↔ web_search]
+                                          → memory_consolidate → cache_store → END
+```
+
+```yaml
+topology:
+  start_node: cache_check
+  nodes:
+    - id: cache_check
+      type: cache
+      config: {mode: read, ttl: 1800}
+    - id: memory_inject
+      type: memory_manager
+      config: {operation: inject}
+    - id: executor
+      type: llm_agent
+      role: executor
+      sets_route: true
+    - id: web_search
+      type: tool_call
+      config: {tool: web_search, cache: true, ttl: 900}
+    - id: memory_consolidate
+      type: memory_manager
+      config: {operation: consolidate}
+    - id: cache_store
+      type: cache
+      config: {mode: write}
+
+  conditional_edges:
+    - from: cache_check
+      options:
+        - condition: cache_hit
+          to: END
+        - condition: cache_miss
+          to: memory_inject
+    - from: executor
+      options:
+        - condition: search
+          to: web_search
+        - condition: done
+          to: memory_consolidate
+        - condition: end
+          to: END
+
+  edges:
+    - from: memory_inject
+      to: executor
+    - from: web_search
+      to: executor
+    - from: memory_consolidate
+      to: cache_store
+    - from: cache_store
+      to: END
+```
+
+**Minimum spec for this pattern:**
+```yaml
+spec:
+  guardrails:
+    - prompt-injection-shield
+  policies:
+    - autonomous-action-boundaries
+  hooks:
+    - observability
 ```
 
 ---

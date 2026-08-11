@@ -20,9 +20,9 @@ metadata:
 spec:
   llms:
     - id: primary
-      role: executor
-      model: llama3.2:3b
-      temperature: 0.3
+      role: thinker        # architect uses thinker role → Claude Sonnet first,
+      model: claude-sonnet # NVIDIA nemotron-550B reasoning as fallback.
+      temperature: 0.3     # More capable than executor for structured, rule-bound dialogue.
   tools:
     - id: filesystem
       type: filesystem
@@ -51,7 +51,7 @@ topology:
     # JSON fetch needed, so the graph reaches END on the very first turn.
     - id: architect
       type: llm_agent
-      role: executor
+      role: thinker        # Claude Sonnet → NVIDIA reasoning fallback; best for structured dialogue
       max_iterations: 50
       prompt_path: "Getraind/Prompts/agent-builder-architect.md"
       load_skills:
