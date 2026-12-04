@@ -2,7 +2,7 @@
 # NeMo Guardrails — real enforcement for what this folder's guardrails used to
 # only describe in prose (their old YAML `spec:` blocks were parsed for text
 # only and never executed — see GTAIF/factory/factory.py's
-# _load_spec_primitives()). Lives in the GENAI_PRIMITIVES submodule so editing
+# _load_spec_primitives()). Lives in the GENAI_ARTIFACTS submodule so editing
 # a guardrail is the same git/deploy workflow as editing any other primitive
 # here — no separate repo to touch. See prompts.yml for the actual prompts.
 #

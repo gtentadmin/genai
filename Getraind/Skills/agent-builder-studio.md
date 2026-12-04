@@ -518,7 +518,7 @@ All portal tools share the call format:
 ### 3.3 Filesystem Tool (Direct Volume Access)
 
 Used by the Agent Builder to write/read primitive files.
-**Base path:** `/app/primitives` (GENAI_PRIMITIVES volume mount).
+**Base path:** `/app/artifacts` (GENAI_ARTIFACTS volume mount).
 All paths are relative to this root and validated against path traversal.
 
 | Operation | Key params | Description |
@@ -607,7 +607,7 @@ spec:
 
   # Guardrails (content safety, PII, prompt injection) are NOT a per-agent
   # spec field — they're enforced platform-wide by NeMo Guardrails at the
-  # LiteLLM gateway layer (GENAI_PRIMITIVES/Getraind/Guardrails/config.yml),
+  # LiteLLM gateway layer (GENAI_ARTIFACTS/Getraind/Guardrails/config.yml),
   # before any request reaches any agent. Never generate a spec.guardrails
   # field — factory.py has no code path that reads one.
     - rate-limiter                   # high-traffic or expensive agents
@@ -847,7 +847,7 @@ Unknown routes fall back to the first key whose destination is `END`.
 
 | Parameter | Purpose |
 |---|---|
-| `registry` | `PrimitivesRegistry` — resolves agent .md files by slug |
+| `registry` | `ArtifactRegistry` — resolves agent .md files by slug |
 | `gateway` | `LLMGateway` — LLM provider abstraction |
 | `node_cache` | `NodeOutputCache` — used by `tool_call` and `cache` nodes |
 | `doc_store` | `DocumentStore` — used by `rag_retriever` |

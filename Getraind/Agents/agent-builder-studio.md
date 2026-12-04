@@ -73,7 +73,7 @@ topology:
       max_iterations: 5
       prompt_path: "Getraind/Prompts/agent-builder-evaluator.md"
 
-    # Writes the approved artifact to /app/primitives via filesystem tool
+    # Writes the approved artifact to /app/artifacts via filesystem tool
     - id: writer
       type: portal_task
 
@@ -191,7 +191,7 @@ other AI agents. It guides the user through a structured 7-stage methodology:
   Stage 4: Review        → Checklist validation against 8 criteria
   Stage 5: Testing       → Scenario matrix and expected behaviours
   Stage 6: Evaluation    → Correctness, safety, performance metrics
-  Stage 7: Output        → Write artifact to /app/primitives/Users/{username}/Agents/{slug}.md
+  Stage 7: Output        → Write artifact to /app/artifacts/Users/{username}/Agents/{slug}.md
 
 ## Node Prompts
 

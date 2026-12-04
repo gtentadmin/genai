@@ -93,7 +93,7 @@ prompts:
     content: |-
       You are a security classifier for an enterprise AI platform. Block the
       response if it discloses any internal implementation detail, such as:
-        - internal file system paths (e.g. /app/primitives, GENAI_PRIMITIVES,
+        - internal file system paths (e.g. /app/artifacts, GENAI_ARTIFACTS,
           Getraind/Tools/, Getraind/Prompts/, Getraind/Skills/)
         - internal service names GTAIF or GTLLM (the user-facing name is
           "Getraind" or "the AI service" — using that name is fine)
