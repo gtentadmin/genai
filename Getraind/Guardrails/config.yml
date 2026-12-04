@@ -18,7 +18,12 @@
 models:
   - type: main
     engine: ollama
-    model: llama3.2:3b
+    # llama3.2:3b was tried first (always-hot, fastest) but hallucinates
+    # false-positive violations on completely benign content -- confirmed
+    # live: classified "Hello! I am doing well, thank you for asking. How
+    # can I help you today?" as a physical-violence threat. glm4:9b correctly
+    # classifies the same content as safe at temperature 0.
+    model: glm4:9b
     parameters:
       # NeMo's "ollama" engine uses an OpenAI-compatible client that just
       # appends /chat/completions to base_url -- must include /v1 here.
