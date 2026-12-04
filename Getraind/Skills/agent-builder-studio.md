@@ -9,7 +9,7 @@ metadata:
     knowledge of the GTAIF runtime model, all available node types, tool
     schemas, state fields, factory compile pipeline, observability hooks,
     the artifact format required to produce valid agent .md primitives, how
-    to create and inject guardrails/policies/governance/guidelines primitives,
+    to create and inject policies/governance/guidelines primitives,
     and recommended common node patterns (cache, memory, web-search, RAG, HITL).
     Attach this skill to any agent that needs to design, generate, or modify
     other agents on the platform.
@@ -536,8 +536,8 @@ Getraind/{Type}/{slug}.md          — platform primitives (read-only by convent
 Users/{username}/{Type}/{slug}.md  — user-created primitives (read-write)
 ```
 
-Types: `Agents`, `Tools`, `Skills`, `Prompts`, `Guardrails`, `Governance`,
-`Guidelines`, `Hooks`, `Policies`, `MCP`
+Types: `Agents`, `Tools`, `Skills`, `Prompts`, `Governance`,
+`Guidelines`, `Policies`, `MCP`
 
 ---
 
@@ -580,7 +580,7 @@ metadata:
 spec:
   llms:
     - id: primary
-      role: executor                 # executor | router | reviewer | planner
+      role: executor                 # executor | validator (only two gateway roles today)
       model: llama3.2:3b             # any model in PLATFORM_PRICING
       temperature: 0.7
 
@@ -592,11 +592,6 @@ spec:
 
   skills:                            # optional
     - id: sap-operations
-
-  guardrails:                        # injected as ## Security Guardrails into ALL LLM nodes
-    - prompt-injection-shield        # ALWAYS include this — every agent, no exceptions
-    - content-safety                 # for open-ended user interaction
-    - pii-filter                     # if handling user data
 
   guidelines:                        # optional — injected as ## Operational Guidelines
     - professional-tone
@@ -610,9 +605,11 @@ spec:
     - hitl-destructive-ops           # delete operations require approval
     - token-budget                   # per-run token cap
 
-  hooks:                             # optional — platform-level observability and audit
-    - observability                  # always on (GTAIFCallbackHandler)
-    - audit-logger                   # compliance / regulated environments
+  # Guardrails (content safety, PII, prompt injection) are NOT a per-agent
+  # spec field — they're enforced platform-wide by NeMo Guardrails at the
+  # LiteLLM gateway layer (GENAI_PRIMITIVES/Getraind/Guardrails/config.yml),
+  # before any request reaches any agent. Never generate a spec.guardrails
+  # field — factory.py has no code path that reads one.
     - rate-limiter                   # high-traffic or expensive agents
 
   observability:
@@ -688,16 +685,6 @@ topology:
 
 ## 5. All Available Primitive Slugs
 
-### Guardrails (`spec.guardrails` → `Getraind/Guardrails/{slug}.md`)
-
-| Slug | When to use |
-|---|---|
-| `prompt-injection-shield` | **Always** — every agent, no exceptions |
-| `content-safety` | Open-ended user input |
-| `hallucination-check` | Factual or advice-giving agents |
-| `pii-filter` | Agents handling user profiles or contact data |
-| `platform-confidentiality` | Agents that could reveal internal system details |
-
 ### Guidelines (`spec.guidelines` → `Getraind/Guidelines/{slug}.md`)
 
 | Slug | When to use |
@@ -721,14 +708,6 @@ topology:
 | `hitl-destructive-ops` | Agents that can delete users, VMs, tenants, DataCenters |
 | `hitl-sap-writes` | Agents that write to SAP (transports, config changes) |
 | `token-budget` | Production agents — enforces per-run and per-user token caps |
-
-### Hooks (`spec.hooks` → `Getraind/Hooks/{slug}.md`)
-
-| Slug | When to use |
-|---|---|
-| `observability` | Always — performance monitoring, TTFT, cost tracking |
-| `audit-logger` | Compliance / regulated environments |
-| `rate-limiter` | High-traffic or expensive agents |
 
 ---
 
@@ -787,11 +766,14 @@ into a LangGraph `CompiledStateGraph` in six steps:
 ### Step 1 — Load agent-level primitives from `spec`
 
 ```
-spec.guardrails  → Getraind/Guardrails/{slug}.md  → appended as ## Security Guardrails
 spec.guidelines  → Getraind/Guidelines/{slug}.md  → appended as ## Operational Guidelines
 spec.policies    → Getraind/Policies/{slug}.md    → appended as ## Platform Policies
 spec.governance  → Getraind/Governance/{slug}.md  → appended as ## Governance & HITL Rules
 ```
+
+Guardrails are NOT loaded here — content safety/PII/injection is enforced by
+NeMo Guardrails at the LiteLLM gateway layer instead, never injected into
+an agent's prompt.
 
 Loaded via `_load_spec_primitives(slugs, ptype_folder)` → `_load_skill_files(paths)`.
 YAML frontmatter is stripped; only the markdown body is kept.
@@ -805,6 +787,13 @@ For each entry in `topology.nodes`, the system prompt is resolved in this order
 2. **`prompt_path`** — external `.md` file that fully replaces the inline section.
 3. **Role-specific default** — `Getraind/Prompts/node-{role}.md`
    e.g. `role: router` → `node-router.md`, `role: planner` → `node-planner.md`.
+   NOTE: this prompt-fallback lookup is purely string-keyed and works for any
+   `role:` value — but the GATEWAY only recognizes `executor`/`validator`
+   today (see `gateway/router.py`'s `LLMRole` enum); any other role string
+   (`router`, `planner`, etc.) still finds its fallback prompt file here, but
+   silently runs as `executor` at the LLM-call layer, not a dedicated model/
+   temperature profile. Use `role: executor` for new nodes unless you've
+   confirmed the role you want actually exists in `LLMRole`.
 4. **Type-level default** — `Getraind/Prompts/node-{type}.md`
    e.g. `llm_agent` → `node-llm-agent.md`, `thinker` → `node-thinker.md`.
 5. **Empty string** — declarative nodes (`portal_task`, `cache`, `memory_manager`,
@@ -813,9 +802,9 @@ For each entry in `topology.nodes`, the system prompt is resolved in this order
 After the prompt is resolved:
 - **`load_skills`** (optional): skill file bodies are **prepended** before the prompt.
 - **Constraint sections**: injected only for `llm_agent`, `thinker`, `evaluator`
-  — **appended** in this order: Security Guardrails → Operational Guidelines →
+  — **appended** in this order: Operational Guidelines →
   Platform Policies → Governance & HITL Rules.
-  All four sections tell the LLM these constraints are mandatory and override
+  All three sections tell the LLM these constraints are mandatory and override
   everything else.
 - Call `NODE_BUILDERS[node_type](node_cfg, prompt)` → async callable.
 
@@ -969,16 +958,17 @@ remember
 
 ## 11. Creating New Primitives
 
-When the agent you are designing needs a guardrail, policy, governance rule, or
+When the agent you are designing needs a policy, governance rule, or
 guideline that doesn't already exist in the platform, you MUST create the primitive
-file first and then reference it in the agent spec.
+file first and then reference it in the agent spec. Guardrails are NOT a
+creatable per-agent primitive — content safety/PII/injection protection is
+enforced platform-wide by NeMo Guardrails at the LiteLLM gateway layer; never
+offer to create a "guardrail" primitive or a `spec.guardrails` field.
 
 ### 11.1 When to create a new primitive vs reuse an existing one
 
 - **Reuse** when a slug from Section 5 matches the need exactly.
 - **Create new** when the requirement is domain-specific, e.g.:
-  - A guardrail that prevents the agent from quoting SAP transaction codes it
-    hasn't verified → `sap-code-verification-guardrail`
   - A policy that restricts an agent to a specific tenant's data
   - A governance rule requiring CFO approval before any financial write
 
@@ -989,9 +979,9 @@ All primitives use the same `.md` format with YAML frontmatter + markdown body:
 ```yaml
 ---
 metadata:
-  type: guardrail          # guardrail | policy | governance | guideline | hook
-  slug: my-custom-guardrail
-  name: "My Custom Guardrail"
+  type: policy             # policy | governance | guideline
+  slug: my-custom-policy
+  name: "My Custom Policy"
   version: "1.0.0"
   description: >           # one paragraph explaining what this enforces
     Prevents the agent from ...
@@ -1014,8 +1004,8 @@ Examples:
 ### 11.3 Where to write the file
 
 ```
-Users/{username}/Guardrails/{slug}.md    — user-scoped (only your agents see it)
-Getraind/Guardrails/{slug}.md            — platform-scoped (all agents can use it)
+Users/{username}/Policies/{slug}.md    — user-scoped (only your agents see it)
+Getraind/Policies/{slug}.md            — platform-scoped (all agents can use it)
 ```
 
 Always write to the user-scoped path unless the primitive is intended for
@@ -1025,14 +1015,14 @@ the registry resolves user-scoped paths first, then falls back to platform-scope
 ### 11.4 Step-by-step workflow
 
 1. **Draft the rule text** — write what the LLM should do/not do in plain imperative.
-2. **Choose a slug** — kebab-case, descriptive, e.g. `sap-credential-masking`.
+2. **Choose a slug** — kebab-case, descriptive, e.g. `tenant-data-isolation`.
 3. **Write the file** via filesystem tool:
 
 ```json
 {"tool": "filesystem", "operation": "filesystem.write",
  "params": {
-   "path": "Users/{username}/Guardrails/sap-credential-masking.md",
-   "content": "---\nmetadata:\n  type: guardrail\n  slug: sap-credential-masking\n  ..."
+   "path": "Users/{username}/Policies/tenant-data-isolation.md",
+   "content": "---\nmetadata:\n  type: policy\n  slug: tenant-data-isolation\n  ..."
  }}
 ```
 
@@ -1040,17 +1030,11 @@ the registry resolves user-scoped paths first, then falls back to platform-scope
 
 ```yaml
 spec:
-  guardrails:
-    - id: prompt-injection-shield     # always first
-    - id: sap-credential-masking      # your new one
+  policies:
+    - tenant-data-isolation
 ```
 
 5. The factory will load and inject it automatically at compile time.
-
-### 11.5 Rule: always include `prompt-injection-shield`
-
-Every agent spec MUST include `prompt-injection-shield` as the first guardrail.
-This is non-negotiable. If you forget it, add it before writing the artifact.
 
 ---
 
@@ -1307,12 +1291,8 @@ topology:
 **Minimum spec for this pattern:**
 ```yaml
 spec:
-  guardrails:
-    - prompt-injection-shield
   policies:
     - autonomous-action-boundaries
-  hooks:
-    - observability
 ```
 
 ---
@@ -1345,7 +1325,6 @@ Or search across all primitives:
 | Anti-pattern | Correct approach |
 |---|---|
 | Generating the artifact before all 7 stages are complete | Gate artifact generation behind Stage 3 only |
-| Omitting `prompt-injection-shield` | Include in every agent's guardrails |
 | Routing to a node that doesn't exist in topology | Verify all route values have matching conditional edge targets |
 | Forgetting `max_iterations` on llm_agent | Always set; default is 15 |
 | Writing to `Getraind/` instead of `Users/{username}/` | User artifacts always go in the Users namespace |

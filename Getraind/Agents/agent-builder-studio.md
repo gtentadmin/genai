@@ -20,17 +20,15 @@ metadata:
 spec:
   llms:
     - id: primary
-      role: thinker        # architect uses thinker role → Claude Sonnet first,
-      model: claude-sonnet # NVIDIA nemotron-550B reasoning as fallback.
-      temperature: 0.3     # More capable than executor for structured, rule-bound dialogue.
+      role: executor      # LLMRole only has executor/validator/embedder now
+      model: claude-sonnet # cloud fallback leg on the executor auto_router's
+                            # REASONING tier; GTLLM Ollama is tried first.
+      temperature: 0.3     # Lower temp for structured, rule-bound dialogue.
   tools:
     - id: filesystem
       type: filesystem
     - id: web-search
       type: web_search
-  guardrails:
-    - prompt-injection-shield
-    - platform-confidentiality
   observability:
     trace_enabled: true
 
@@ -51,7 +49,7 @@ topology:
     # JSON fetch needed, so the graph reaches END on the very first turn.
     - id: architect
       type: llm_agent
-      role: thinker        # Claude Sonnet → NVIDIA reasoning fallback; best for structured dialogue
+      role: executor       # LLMRole only has executor/validator/embedder now
       max_iterations: 50
       prompt_path: "Getraind/Prompts/agent-builder-architect.md"
       load_skills:
@@ -88,7 +86,7 @@ topology:
     # conversational content — only outputs a single routing keyword.
     - id: router
       type: llm_agent
-      role: router
+      role: executor        # LLMRole only has executor/validator/embedder now
       sets_route: true
       valid_routes: [continue, read, remember, think, done, end]
       prompt_path: "Getraind/Prompts/agent-builder-router.md"
@@ -96,7 +94,7 @@ topology:
     # Runs after evaluator approval. Consolidates the successful design session
     # into ProceduralMemory and EpisodicMemory so future agents and sessions
     # can learn from what worked: node topology choices, tool selections,
-    # guardrail patterns, and user preferences discovered during the build.
+    # and user preferences discovered during the build.
     - id: memory_write
       type: memory_manager
       config:
@@ -188,7 +186,7 @@ The Getraind Agent Builder Studio is the platform's meta-agent — an AI that bu
 other AI agents. It guides the user through a structured 7-stage methodology:
 
   Stage 1: Requirements  → What does the agent do? For whom? What tools?
-  Stage 2: Design        → Pattern, LLM, nodes, skills, guardrails, governance
+  Stage 2: Design        → Pattern, LLM, nodes, skills, policies, governance
   Stage 3: Code          → YAML topology + per-node system prompts
   Stage 4: Review        → Checklist validation against 8 criteria
   Stage 5: Testing       → Scenario matrix and expected behaviours

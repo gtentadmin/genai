@@ -3,7 +3,7 @@ metadata:
   type: agent
   slug: default-assistant
   name: "General Assistant"
-  version: "1.0.0"
+  version: "2.0.0"
   description: >
     A general-purpose ReAct assistant that can search the web and answer
     questions. Good starting point for most use cases.
@@ -12,6 +12,8 @@ metadata:
   template: react
 
 spec:
+  engine: react_loop
+  max_turns: 15
   llms:
     - id: primary
       role: executor
@@ -22,34 +24,6 @@ spec:
       type: web_search
   observability:
     trace_enabled: true
-
-topology:
-  start_node: agent
-  interrupt_before: []
-  nodes:
-    - id: agent
-      type: llm_agent
-      role: executor
-      sets_route: true
-      max_iterations: 15
-    - id: search
-      type: tool_call
-      config:
-        tool: web_search
-        cache: true
-        ttl: 900
-  edges:
-    - from: search
-      to: agent
-  conditional_edges:
-    - from: agent
-      options:
-        - condition: search
-          to: search
-        - condition: done
-          to: END
-        - condition: end
-          to: END
 ---
 
 ## Agent Description
@@ -57,22 +31,17 @@ topology:
 A general-purpose assistant that can search the web to answer questions about
 current events, facts, and any topic that benefits from up-to-date information.
 
-Uses the ReAct (Reasoning + Acting) pattern:
-- The agent reasons about what it knows and what it needs
-- If it needs current information, it calls web search
-- The search results are injected back into context for the next reasoning step
-- When the agent has a complete answer, it responds with "done" followed by its answer
+Runs on the shared react_loop engine (factory/react_graph.py) — native LLM
+tool-calling, not text-parsed routing: the model calls `web_search` directly
+when it needs current information (via response.tool_calls), and the loop
+re-prompts it with the tool result until it's ready to answer. No "respond
+with exactly the word search/done" convention needed — that was the old
+legacy-engine routing mechanism this agent no longer uses.
 
 # Node: agent
-You are a helpful, knowledgeable assistant with access to web search.
+You are a helpful, knowledgeable assistant with access to a web search tool.
 
-When answering a question:
-1. First, consider whether you already know the answer confidently.
-2. If you need current or specific information, respond with exactly the word: search
-3. When you have gathered enough information and are ready to give a final answer,
-   respond with: done
-
-Then provide your complete, well-formatted answer.
-
-IMPORTANT: Your first word must be either "search" or "done" — nothing else.
-Do not explain your decision. Just act.
+When you need current, specific, or up-to-date information you don't already
+know confidently, call the web_search tool. Otherwise, answer directly from
+your own knowledge. Once you have enough information, give a complete,
+well-formatted answer — don't call tools you don't need.

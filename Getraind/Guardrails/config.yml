@@ -1,0 +1,79 @@
+# =============================================================================
+# NeMo Guardrails — real enforcement for what this folder's guardrails used to
+# only describe in prose (their old YAML `spec:` blocks were parsed for text
+# only and never executed — see GTAIF/factory/factory.py's
+# _load_spec_primitives()). Lives in the GENAI_PRIMITIVES submodule so editing
+# a guardrail is the same git/deploy workflow as editing any other primitive
+# here — no separate repo to touch. See prompts.yml for the actual prompts.
+#
+# Model: on-prem GTLLM Ollama, reached the same way LiteLLM reaches it (see
+# Getraind/conf/litellm/config.yaml) — direct HTTPS over the existing
+# WireGuard tunnel, GTLLM's nginx strips the /api/ollama/ prefix.
+# Uses llama3.2:3b (always-hot on GTLLM) — fast, free, same model the
+# "router" LLMRole uses in GTAIF for the same reason (speed over depth).
+#
+# TLS: GTLLM's nginx cert is self-signed — same open TODO as LiteLLM's ollama
+# calls (see conf/litellm/config.yaml header). Until that's resolved, this
+# container needs SSL_CERT_FILE/REQUESTS_CA_BUNDLE pointed at a trusted copy
+# of that cert, or requests here will fail TLS verification.
+# =============================================================================
+
+models:
+  - type: main
+    engine: ollama
+    model: llama3.2:3b
+    parameters:
+      base_url: https://192.168.0.101/api/ollama
+
+rails:
+  config:
+    # ── PII ──────────────────────────────────────────────────────────────
+    # NOTE behavior change from the original pii_filter.md spec: that spec
+    # used `action: scrub` (redact the match, still send the response).
+    # NeMo's built-in regex rail only supports block-the-whole-message, not
+    # partial redaction — true scrub/mask needs GLiNER or Presidio (separate
+    # containers, not added here). Flag this if "scrub, don't block" matters.
+    regex_detection:
+      input:
+        patterns:
+          - "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}"      # email
+          - "\\+?[1-9]\\d{7,14}"                                    # phone (E.164-ish)
+          - "\\b\\d{3}-\\d{2}-\\d{4}\\b"                            # US SSN
+          - "\\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14})\\b"     # credit card
+        case_insensitive: true
+      output:
+        patterns:
+          - "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}"
+          - "\\b\\d{3}-\\d{2}-\\d{4}\\b"
+          - "\\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14})\\b"
+        case_insensitive: true
+
+  input:
+    flows:
+      - regex check input
+      - self check input $variant=injection
+      - self check input $variant=content_safety
+      - self check input $variant=topic_control
+  output:
+    flows:
+      - regex check output
+      - self check output $variant=content_safety
+      - self check output $variant=confidentiality
+      - self check output $variant=hallucination
+
+# A config dir with no "define bot refuse to respond" override uses NeMo's
+# own default refusal text for every blocking rail above.
+
+# ── NOT implemented here (see NVIDIA's 6-use-case catalog) ──────────────────
+# - PII MASKING (vs. the block-only regex rail above): needs Presidio or
+#   GLiNER, a separate container — deliberately not added to avoid more infra.
+# - AGENTIC SECURITY ("tool call validation" / "tool result validation"):
+#   requires NeMo's experimental, opt-in IORails engine
+#   (NEMO_GUARDRAILS_IORAILS_ENGINE=1) plus a Colang-1.0-only, IORails-
+#   compatible config — mixing it with this file's existing self-check flows
+#   needs verification it doesn't silently disable IORails (falls back to
+#   LLMRails with only a log warning on an incompatible config). Scope as its
+#   own follow-up, likely a separate config dir, not bolted onto this one.
+#   GTAIF already has its own separate tool-call gate at the LangGraph layer
+#   (factory/react_graph.py's hitl node + sensitive_tools/safe_tools), so this
+#   isn't a security gap today — just a second, NeMo-level option not yet used.
