@@ -7,15 +7,12 @@
 # here — no separate repo to touch. See prompts.yml for the actual prompts.
 #
 # Model: on-prem GTLLM Ollama, reached the same way LiteLLM reaches it (see
-# Getraind/conf/litellm/config.yaml) — direct HTTPS over the existing
-# WireGuard tunnel, GTLLM's nginx strips the /api/ollama/ prefix.
+# Getraind/conf/litellm/config.yaml) — direct over the existing WireGuard
+# tunnel, straight to Ollama's native API on port 11434. Plain HTTP is fine
+# here since this never leaves the private tunnel (no nginx in front of it,
+# not planned).
 # Uses llama3.2:3b (always-hot on GTLLM) — fast, free, same model the
 # "router" LLMRole uses in GTAIF for the same reason (speed over depth).
-#
-# TLS: GTLLM's nginx cert is self-signed — same open TODO as LiteLLM's ollama
-# calls (see conf/litellm/config.yaml header). Until that's resolved, this
-# container needs SSL_CERT_FILE/REQUESTS_CA_BUNDLE pointed at a trusted copy
-# of that cert, or requests here will fail TLS verification.
 # =============================================================================
 
 models:
@@ -23,7 +20,7 @@ models:
     engine: ollama
     model: llama3.2:3b
     parameters:
-      base_url: https://192.168.0.101/api/ollama
+      base_url: http://gtllm.getraind.com:11434
 
 rails:
   config:
