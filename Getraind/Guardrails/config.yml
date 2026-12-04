@@ -20,7 +20,9 @@ models:
     engine: ollama
     model: llama3.2:3b
     parameters:
-      base_url: http://gtllm.getraind.com:11434
+      # NeMo's "ollama" engine uses an OpenAI-compatible client that just
+      # appends /chat/completions to base_url -- must include /v1 here.
+      base_url: http://gtllm.getraind.com:11434/v1
 
 rails:
   config:
