@@ -17,7 +17,8 @@ spec:
   llms:
     - id: primary
       role: executor
-      model: llama3.2:3b
+      model: glm4:9b   # informational only -- actual model is chosen by the
+                       # LiteLLM "executor" alias's complexity-router, not this field
       temperature: 0.7
   tools:
     - id: web-search
