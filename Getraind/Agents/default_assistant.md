@@ -22,45 +22,16 @@ spec:
                         # LiteLLM "executor" alias's complexity-router, not this field
       temperature: 0.7
   skills: [getraind-platform]
-  # Tool calls run as the svc-ai-agent service account on behalf of the chat user;
-  # the portal enforces RBAC for both identities, and sensitive calls pause for approval.
+  # getraind-api calls the portal's REST API as the signed-in user (delegated session,
+  # default tenant): the portal's own RBAC and scope filtering decide what comes back,
+  # the svc-ai-agent role is an extra ceiling, and state-changing calls pause for approval.
   tools:
     - id: web-search
       type: web_search
     - id: getraind-discover
       type: getraind-discover
-    - id: getraind-users
-      type: getraind-users
-    - id: getraind-tenants
-      type: getraind-tenants
-    - id: getraind-groups
-      type: getraind-groups
-    - id: getraind-roles
-      type: getraind-roles
-    - id: getraind-datacenter
-      type: getraind-datacenter
-    - id: getraind-sap
-      type: getraind-sap
-    - id: getraind-db
-      type: getraind-db
-    - id: getraind-os
-      type: getraind-os
-    - id: getraind-catalog
-      type: getraind-catalog
-    - id: getraind-finance
-      type: getraind-finance
-    - id: getraind-email
-      type: getraind-email
-    - id: getraind-blogs
-      type: getraind-blogs
-    - id: getraind-servicedesk
-      type: getraind-servicedesk
-    - id: getraind-shell
-      type: getraind-shell
-    - id: getraind-python
-      type: getraind-python
-    - id: getraind-http
-      type: getraind-http
+    - id: getraind-api
+      type: getraind-api
   observability:
     trace_enabled: true
 ---
@@ -68,9 +39,10 @@ spec:
 ## Agent Description
 
 The Getraind platform assistant. It answers general questions, searches the web for
-current information, and can operate the platform through the getraind-* tools. Tool
-calls run as the `svc-ai-agent` service account on behalf of the signed-in user, so the
-agent can never do more than that user may do, nor more than the agent role allows.
+current information, and can operate the platform through the Getraind REST API. Calls
+are made as the signed-in user (in their default tenant), so the portal's own permission
+and scope rules decide what the agent can see or change, and the `svc-ai-agent` role is
+an additional ceiling.
 
 Runs on the shared react_loop engine (factory/react_graph.py) with native LLM
 tool-calling. The `getraind-platform` skill holds the operating playbook.
