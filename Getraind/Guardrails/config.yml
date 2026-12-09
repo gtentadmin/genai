@@ -63,7 +63,8 @@ rails:
       - regex check output
       - self check output $variant=content_safety
       - self check output $variant=confidentiality
-      - self check output $variant=hallucination
+      # hallucination self-check removed: it judges the answer with no tool results in view, so it
+      # blocked correct answers built from tool data (SAP user count) and added a model call per turn.
 
 # A config dir with no "define bot refuse to respond" override uses NeMo's
 # own default refusal text for every blocking rail above.
