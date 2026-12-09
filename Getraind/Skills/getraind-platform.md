@@ -42,6 +42,19 @@ to get around that.
 5. **Report.** State what actually came back. Quote errors. Never claim success you did
    not see.
 
+## Rules of thumb
+- Discover at most twice per task. As soon as a result lists the path you need, call `getraind-api`.
+- Your first call for a named system, tenant, user or group is usually a list: `GET /api/sap`,
+  `GET /api/tenants`, `GET /api/users`, `GET /api/datacenter`. Names are not searchable in discover.
+- SAP resource ids are the 3-character SID followed by the system name (for example `ECQecc-qa`).
+  Take the exact `resource_id` from the list result, never build it by guessing.
+
+## Worked example: "How many users are in SAP system S4-2025, client 100?"
+1. `getraind-discover` query "sap user" (once) to confirm the users endpoint.
+2. `getraind-api` GET `/api/sap/short` (or `/api/sap`) and find the entry for S4-2025; note its resource id.
+3. `getraind-api` GET `/api/sap/{resource_id}/clients/100/users` with query `{"limit": 1}`.
+4. Answer with the `total` field from the response.
+
 ## When the answer is "not available to this user"
 A 401, 403 or 404 means the user has no access to that information or action (or it does not
 exist for them). Say once, politely, that you cannot help with that for their account and
