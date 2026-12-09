@@ -3,73 +3,41 @@ metadata:
   type: skill
   slug: identity-management
   name: "Identity & Access Management"
-  version: "1.0.0"
+  version: "2.0.0"
   description: >
-    Comprehensive IAM skill for managing the Getraind platform's identity
-    layer: users, tenants, UDG groups, and custom RBAC roles. Use this skill
-    when the user's request involves managing who has access, to what, and in
-    which tenant. All operations are gated by portal RBAC.
+    Managing who has access to what: users, tenants, groups and roles, within what the signed-in user may do.
   author: getraind
-  tags: [iam, identity, users, groups, tenants, roles, rbac, keycloak, portal]
+  tags: [iam, identity, users, groups, tenants, roles, rbac]
 
 spec:
   tools:
-    - id: getraind-users
-      type: portal_task
-      description: "User lifecycle: list, invite, update, verify users"
-    - id: getraind-tenants
-      type: portal_task
-      description: "Tenant lifecycle: create, update, delete tenants; manage subscriptions"
-    - id: getraind-groups
-      type: portal_task
-      description: "UDG group lifecycle: create groups, enroll/remove users, assign roles"
-    - id: getraind-roles
-      type: portal_task
-      description: "Custom RBAC role lifecycle: create, update, delete roles; view catalogue"
+    - id: getraind-discover
+      type: getraind-discover
+      description: "Find which endpoints the user may use"
+    - id: getraind-api
+      type: getraind-api
+      description: "Call an endpoint as the signed-in user"
 
 usage:
-  node_type: tool_call
   when_to_use:
-    - User asks about users, accounts, or who has access to something
-    - User asks to invite, add, or remove a person from the platform
-    - User asks to create, update, or delete a tenant or organisation
-    - User asks about groups, team memberships, or role assignments
-    - User asks to set up or modify RBAC permissions for a team
-    - User asks "who is in group X?", "create a new tenant", "add alice to DevOps"
-    - User asks about the service catalogue or available permissions
+    - Questions about users, groups, tenants, roles or who has access to something
+    - Requests to invite, add or remove people, or change group membership
   not_for:
-    - VM or infrastructure management (use infrastructure-management skill)
-    - SAP system management (use sap-operations skill)
-    - Authentication flows or session management
+    - Anything outside the platform
 ---
 
-## Identity & Access Management Skill
+## Identity & Access Management
 
-Bundles four portal tools that cover the complete Getraind IAM surface:
+Work as in the getraind-platform skill: look up the list first, take exact values from
+the result, confirm any change in plain words, then report the outcome without technical detail.
 
-### Covered Domains
+### Areas
+- Users: list, view, invite, update
+- Tenants: list, view, services
+- Groups: list, view, members, roles
+- Roles: list, view
 
-| Domain | Tool | Key Operations |
-|---|---|---|
-| **Users** | `getraind-users` | list, get, invite, update, verify |
-| **Tenants** | `getraind-tenants` | list, create, update, delete, services |
-| **Groups** | `getraind-groups` | list, create, add/remove users, assign roles |
-| **Roles** | `getraind-roles` | list, create, update, delete, catalogue |
+### Typical workflows
+**Onboarding someone:** list the groups, confirm the target group, invite the user, add them to the group, confirm each change.
 
-### Typical Workflows
-
-**Onboarding a new team member:**
-1. `user.invite` → send invite to email with tenant + group
-2. `group.user.add` → enroll user in the appropriate UDG group
-3. `group.role.assign` → assign the correct custom role
-
-**Setting up a new tenant:**
-1. `tenant.create` → create tenant
-2. `group.create` → create initial UDG groups
-3. `role.create` → define custom RBAC roles
-4. `tenant.services.update` → subscribe to required microservices
-
-**Auditing access:**
-1. `user.list` → enumerate users
-2. `group.list` → enumerate groups
-3. `role.catalogue` → check what operations are available
+**Auditing access:** list users, then groups, then roles; summarise who has what.

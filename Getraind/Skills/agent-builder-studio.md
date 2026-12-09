@@ -77,7 +77,7 @@ message as a JSON object with a `"tool"` key:
 
 ```
 tool_call
-{"tool": "getraind-users", "operation": "user.list", "params": {"tenant_id": "acme"}}
+{"tool": "filesystem", "operation": "filesystem.read", "params": {"path": "Getraind/Agents/default_assistant.md"}}
 ```
 
 `portal_task` uses two parsing strategies:
@@ -227,7 +227,7 @@ Writes to `tool_results` and `context`. Sets `error` on failure.
 
 **Spec format:**
 ```json
-{"tool": "getraind-users", "operation": "user.list", "params": {"tenant_id": "acme"}}
+{"tool": "filesystem", "operation": "filesystem.read", "params": {"path": "Getraind/Agents/default_assistant.md"}}
 ```
 
 On success: context entry is `[{tool}/{operation}] Success: {data[:500]}`.
@@ -415,103 +415,28 @@ edges:
 
 ---
 
-### 3.2 Infrastructure Tools (PORTAL_TOOL_REGISTRY — used by `portal_task` nodes)
+### 3.2 Platform Tools (used by the shared react_loop engine)
 
-All portal tools share the call format:
-```json
-{"tool": "<slug>", "operation": "<operation>", "params": {}}
+Agents reach the platform with two tools declared in `spec.tools[]`:
+
+```yaml
+tools:
+  - id: getraind-discover
+    type: getraind-discover      # lists the endpoints the signed-in user may use
+  - id: getraind-api
+    type: getraind-api           # calls an endpoint as the signed-in user
 ```
 
-#### getraind-users
-| Operation | Key params | Description |
+| Tool | Purpose | Sensitive |
 |---|---|---|
-| `user.list` | `tenant_id?` | List platform users |
-| `user.get` | `user_id` | Get user by ID |
-| `user.create` | `username, email, tenant_id` | Create a user |
-| `user.update` | `user_id, ...fields` | Update user attributes |
-| `user.delete` | `user_id` | Delete user (**destructive** — triggers HITL if governance attached) |
-| `user.assign-role` | `user_id, role_id` | Assign a role to user |
+| `getraind-discover` | Find endpoints and tasks the user may use (built live) | No |
+| `getraind-api` | Call an endpoint as the user (GET/POST/PUT/PATCH/DELETE) | Any non-GET call needs approval |
 
-#### getraind-tenants
-| Operation | Key params | Description |
-|---|---|---|
-| `tenant.list` | — | List all tenants |
-| `tenant.get` | `tenant_id` | Get tenant by ID |
-| `tenant.create` | `name, description?` | Create tenant |
-| `tenant.update` | `tenant_id, ...fields` | Update tenant |
-| `tenant.delete` | `tenant_id` | Delete tenant (**destructive**) |
+Code, shell and outbound HTTP are platform tasks reachable only by administrators through
+`getraind-api`. The old per-area tools (users, tenants, groups, roles, vm, datacenter,
+sap, db, shell, python, http, ...) no longer exist - do not generate them.
 
-#### getraind-groups
-| Operation | Key params | Description |
-|---|---|---|
-| `group.list` | `tenant_id?` | List UDG groups |
-| `group.get` | `group_id` | Get group |
-| `group.create` | `name, tenant_id` | Create a group |
-| `group.user.add` | `group_id, user_id` | Add user to group |
-| `group.user.remove-from-tenant` | `group_id, user_id` | Remove user (**destructive**) |
-| `group.delete` | `group_id` | Delete group (**destructive**) |
-
-#### getraind-roles
-| Operation | Key params | Description |
-|---|---|---|
-| `role.list` | — | List available roles |
-| `role.get` | `role_id` | Get role definition |
-| `role.create` | `name, permissions[]` | Create custom role |
-| `role.delete` | `role_id` | Delete role (**destructive**) |
-
-#### getraind-vm
-| Operation | Key params | Description |
-|---|---|---|
-| `vm.list` | `datacenter_id?` | List VMs |
-| `vm.get` | `vm_id` | Get VM details |
-| `vm.power_on` | `vm_id` | Power on VM |
-| `vm.power_off` | `vm_id` | Power off VM |
-| `vm.reboot` | `vm_id` | Reboot VM |
-| `vm.snapshot` | `vm_id, name` | Take snapshot |
-| `vm.delete` | `vm_id` | Delete VM (**destructive**) |
-
-#### getraind-datacenter
-| Operation | Key params | Description |
-|---|---|---|
-| `datacenter.list` | — | List registered DataCenters |
-| `datacenter.get` | `dc_id` | Get DataCenter details |
-| `datacenter.register` | `name, vcenter_url, credentials` | Register new DataCenter |
-| `datacenter.delete` | `dc_id` | Remove DataCenter (**destructive**) |
-
-#### getraind-sap
-| Operation | Key params | Description |
-|---|---|---|
-| `sap.system.list` | — | List SAP systems |
-| `sap.system.get` | `sid` | Get system by SID |
-| `sap.rfc_call` | `sid, function_name, params{}` | Call RFC function |
-| `sap.table_read` | `sid, table, fields[], where_clause` | Read SAP table |
-| `sap.bapi_execute` | `sid, bapi_name, params{}` | Execute BAPI |
-| `sap.system.start` | `sid` | Start SAP system |
-| `sap.system.stop` | `sid` | Stop SAP system |
-| `sap.transport.list` | `sid` | List transports |
-
-#### getraind-shell
-| Operation | Key params | Description |
-|---|---|---|
-| `shell.run` | `host, command, timeout_sec?` | Run shell command on managed host |
-| `shell.local` | `command, cwd?, env?` | Run on portal host |
-| `shell.remote` | `host, command, port?, user?, key?` | SSH to remote host |
-
-#### getraind-python
-| Operation | Key params | Description |
-|---|---|---|
-| `python.run` | `code, variables?, timeout?` | Execute inline Python |
-| `python.script` | `script_path, args?, cwd?` | Run a .py file |
-| `python.function` | `module_path, function_name, kwargs?` | Call an importable function |
-| `python.remote` | `host, code` | Run Python on remote host via SSH |
-
-#### getraind-http
-| Operation | Key params | Description |
-|---|---|---|
-| `http.get` | `url, headers?, params?` | HTTP GET |
-| `http.post` | `url, body?, headers?` | HTTP POST |
-| `http.put` | `url, body?, headers?` | HTTP PUT |
-| `http.delete` | `url, headers?` | HTTP DELETE |
+Legacy topology agents using `portal_task` nodes can still call only `filesystem`.
 
 ---
 

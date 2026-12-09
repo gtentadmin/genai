@@ -11,8 +11,10 @@
 # tunnel, straight to Ollama's native API on port 11434. Plain HTTP is fine
 # here since this never leaves the private tunnel (no nginx in front of it,
 # not planned).
-# Uses llama3.2:3b (always-hot on GTLLM) — fast, free, same model the
-# "router" LLMRole uses in GTAIF for the same reason (speed over depth).
+# Uses glm4:9b (see the note on models below). Output checks: content safety and
+# platform confidentiality (internal details, API endpoints, tool names). The
+# hallucination check was removed: it judged replies without seeing tool results
+# and blocked correct answers.
 # =============================================================================
 
 models:

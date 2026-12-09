@@ -21,8 +21,8 @@ spec:
   llms:
     - id: primary
       role: executor      # LLMRole only has executor/validator/embedder now
-      model: claude-sonnet # cloud fallback leg on the executor auto_router's
-                            # REASONING tier; GTLLM Ollama is tried first.
+      model: executor      # informational: the gateway picks the model per tier
+                            # (AI Studio > Settings > Model Gateway).
       temperature: 0.3     # Lower temp for structured, rule-bound dialogue.
   tools:
     - id: filesystem

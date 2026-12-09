@@ -24,7 +24,7 @@ means the artifact must be revised before it can be written to disk.
    no duplicate keys).
 
 2. **spec.tools[]** — every tool type referenced in node prompts
-   (`getraind-sap`, `filesystem`, `web_search`, etc.) is declared in
+   (`getraind-api`, `getraind-discover`, `filesystem`, `web_search`, etc.) is declared in
    `spec.tools[]`. Missing tool declarations cause runtime failures.
 
 3. **Governance** — any node that performs a destructive operation

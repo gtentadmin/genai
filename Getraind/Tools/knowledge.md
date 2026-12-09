@@ -20,7 +20,7 @@ The LLM never runs code directly — it instructs the framework to call the tool
 
 ## Tool categories in this platform
 
-**Portal tasks** (`portal_task`) — Call any task in the Getraind Task Registry via `POST /api/jobs/tasks/{operation}/run`. Covers SAP, VM, datacenter, users, groups, HTTP, shell, Python operations.
+**Portal tasks** (`portal_task`) — Platform tasks are reached through getraind-api (`/api/jobs/tasks/{name}/run`); see Platform access below.
 
 **Web search** — Tavily, Brave, DuckDuckGo. Gives the agent live web access.
 
@@ -34,16 +34,17 @@ The LLM never runs code directly — it instructs the framework to call the tool
 
 ---
 
-## Portal task tools
+## Platform access
 
-The tools listed here (`getraind-sap`, `getraind-vm`, `getraind-shell`, etc.) are wrappers around the Getraind Task Registry. Each one can execute multiple **operations**:
+Agents reach the platform through two tools instead of one tool per area:
 
-```
-Tool: getraind-sap
-Operations: sap.list, sap.get, sap.users.list, sap.start, sap.stop, sap.restart
-```
+- **getraind-discover** - lists the endpoints and tasks the signed-in user may use. Built live
+  from the portal, so new features appear automatically.
+- **getraind-api** - calls an endpoint as the signed-in user. The portal applies that user's
+  permissions and scoping, and the AI agent role caps what can be done on top.
 
-When you add `getraind-sap` to an agent, it gains all SAP operations as available actions.
+Any change pauses for human approval. Code, shell and outbound HTTP tasks are
+administrator-only.
 
 ---
 

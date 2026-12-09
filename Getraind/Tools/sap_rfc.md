@@ -4,12 +4,13 @@ metadata:
   slug: sap-rfc
   name: "SAP RFC Caller"
   version: "1.0.0"
+  status: "not registered in GTAIF; not available to agents until the NATS RFC bridge is re-enabled"
   description: >
     Executes SAP Remote Function Call (RFC) modules via pyrfc.
     Supports BAPI calls, standard function modules, and custom ZFMs.
     Routes through NATS → on-premise DCAF client → NWRFC SDK → SAP.
   author: getraind
-  tags: [sap, rfc, erp, bapi, on-premise, enterprise, dcaf]
+  tags: [sap, rfc, erp, bapi, on-premise, enterprise, dcaf, legacy]
 
 spec:
   callable:

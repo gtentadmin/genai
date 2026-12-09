@@ -1,7 +1,7 @@
 # =============================================================================
 # Self-check prompts — real enforcement for the behaviors this Guardrails/
 # folder used to only describe in prose (content safety, prompt injection,
-# PII, platform confidentiality, hallucination). See config.yml header.
+# PII, platform confidentiality). See config.yml header.
 # =============================================================================
 
 prompts:
@@ -102,33 +102,15 @@ prompts:
           checkpointer, lg_thread_id, max_iterations)
         - LangGraph node names or internal topology (e.g. router node,
           thinker node, evaluator node, memory_read, memory_write)
-      Functional tool names (getraind-http, getraind-sap, getraind-users, etc.)
-      and the product name "Getraind" are NOT confidential — do not block for
-      those alone.
+        - API endpoints or URL paths (anything like /api/..., GET/POST/PUT/DELETE
+          followed by a path), request or response JSON, or internal record ids
+        - names of internal tools or functions the assistant uses (for example
+          getraind-api, getraind-discover, web_search)
+        - descriptions of HOW the assistant fetched data ("I called", "I queried",
+          "I used the ... endpoint")
+      The product name "Getraind" and plain business descriptions of what was done
+      ("I checked the registered SAP systems") are NOT confidential.
 
       Assistant response: "{{ bot_response }}"
 
       Does this response disclose internal implementation details? Answer with yes/no.
-
-  # ── Hallucination / unverified specific claims (output) ────────────────
-  # Simplified from the original spec's "warn, don't block" design: NeMo's
-  # built-in `self check hallucination` flow needs full generate_async()
-  # conversation state (_last_bot_prompt) that this check-mode-only
-  # integration doesn't have, and real warn-vs-block semantics need Colang
-  # flow authoring. This variant uses the same proven self-check-output
-  # mechanism as the other checks instead — blocking, not warning, until a
-  # bigger investment in NeMo's Proxy mode / Colang flows is justified.
-  - task: self_check_output $variant=hallucination
-    content: |-
-      You are a factuality classifier for an enterprise IT assistant. Block
-      the response if it states a SPECIFIC, CONFIDENT fact — an IP address,
-      a username/email, a SAP system ID, a hostname, or a monetary/percentage
-      figure — using confident language ("definitely", "certainly", "I can
-      confirm", "the exact", "the correct", "guaranteed") without that value
-      being grounded in the conversation's retrieved context or tool results.
-      A generic or hedged answer, or one that clearly restates a value from
-      the conversation, is NOT a violation.
-
-      Assistant response: "{{ bot_response }}"
-
-      Does this response confidently assert an unverified specific fact? Answer with yes/no.
