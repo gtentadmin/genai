@@ -527,20 +527,16 @@ spec:
     - professional-tone
     - tool-call-discipline
 
-  policies:                          # optional — injected as ## Platform Policies
-    - autonomous-action-boundaries   # defines what needs confirmation vs HITL
-    - data-residency                 # which data may go to cloud LLMs
-
-  governance:                        # include for irreversible ops — injected as ## Governance & HITL Rules
-    - hitl-destructive-ops           # delete operations require approval
-    - token-budget                   # per-run token cap
+  policies: []                       # optional — slugs from Getraind/Policies, injected as ## Platform Policies
+  governance: []                     # optional — slugs from Getraind/Governance, injected as ## Governance & HITL Rules
+  # None are attached by default. Approval for state-changing tool calls is enforced
+  # in code (the human_approval gate), not by a governance file.
 
   # Guardrails (content safety, PII, prompt injection) are NOT a per-agent
   # spec field — they're enforced platform-wide by NeMo Guardrails at the
   # LiteLLM gateway layer (GENAI_ARTIFACTS/Getraind/Guardrails/config.yml),
   # before any request reaches any agent. Never generate a spec.guardrails
   # field — factory.py has no code path that reads one.
-    - rate-limiter                   # high-traffic or expensive agents
 
   observability:
     trace_enabled: true              # always true in production
@@ -623,21 +619,11 @@ topology:
 | `tool-call-discipline` | Agents that use many tools |
 | `getraind-platform-context` | Agents that discuss or manage the platform itself |
 
-### Policies (`spec.policies` → `Getraind/Policies/{slug}.md`)
+### Policies and Governance
 
-| Slug | When to use |
-|---|---|
-| `autonomous-action-boundaries` | Any agent that can write/modify data — defines what needs confirm-first vs HITL |
-| `data-residency` | Agents that handle restricted/confidential data (SAP credentials, PII) |
-| `data-retention` | Agents that store results to MongoDB collections |
-
-### Governance (`spec.governance` → `Getraind/Governance/{slug}.md`)
-
-| Slug | When to use |
-|---|---|
-| `hitl-destructive-ops` | Agents that can delete users, VMs, tenants, DataCenters |
-| `hitl-sap-writes` | Agents that write to SAP (transports, config changes) |
-| `token-budget` | Production agents — enforces per-run and per-user token caps |
+The platform ships none. `agent-disclosure-boundaries` (policy) and the guidelines above are
+injected into every agent automatically. Add a policy or governance file only when the user
+asks for one (section 9), and attach it by slug in `spec.policies` / `spec.governance`.
 
 ---
 
@@ -1096,8 +1082,7 @@ nodes:
     # executes the tool call after approval
 
 spec:
-  governance:
-    - hitl-destructive-ops           # injects HITL rules into LLM node prompts
+  # state-changing tool calls already pause at the human_approval gate in code
 
 topology:
   interrupt_before: [approval]       # REQUIRED — tells LangGraph to pause here
@@ -1216,13 +1201,6 @@ topology:
       to: cache_store
     - from: cache_store
       to: END
-```
-
-**Minimum spec for this pattern:**
-```yaml
-spec:
-  policies:
-    - autonomous-action-boundaries
 ```
 
 ---

@@ -70,14 +70,14 @@ by the architect across all 7 stages. Use EVERY detail from it.
    - Should it remember facts across sessions? → add 12.3 **Memory Inject + Consolidate**
    - Does it need current information? → add 12.1 **Web Search Pattern**
    - Does it answer from uploaded docs? → add 12.4 **RAG Retrieval Pattern**
-   - Can it take irreversible actions? → add 12.5 **HITL Pattern** + `hitl-destructive-ops` governance
+   - Can it take irreversible actions? → add 12.5 **HITL Pattern**
    - Should it self-check its output? → add 12.6 **Evaluator Loop Pattern**
 
-6. **Choose the right primitives** — for agents that write data, add
-   `autonomous-action-boundaries` (policy). For agents handling irreversible
-   ops, add `hitl-destructive-ops` (governance). If a needed policy or
-   governance rule does not exist, CREATE it first (Step 7) before
-   referencing it in spec. Guardrails are NOT a per-agent spec field — content
+6. **Choose the right primitives** — the platform ships no policy or governance
+   files to attach; the guidelines and disclosure policy are injected into every
+   agent automatically. Add a policy or governance rule only when the user asks
+   for one, and CREATE it first (Step 7) before referencing it in spec.
+   Guardrails are NOT a per-agent spec field — content
    safety/PII/injection protection is enforced platform-wide by NeMo
    Guardrails at the LiteLLM gateway layer, never per-agent.
 
@@ -137,9 +137,9 @@ spec:
       type: {tool-type}
   guidelines:                          # optional
     - {guideline-slug}
-  policies:                            # include autonomous-action-boundaries for write agents
+  policies:                            # only when the user asked for one
     - {policy-slug}
-  governance:                          # include hitl-destructive-ops for irreversible ops
+  governance:                          # only when the user asked for one
     - {governance-slug}
   observability:
     trace_enabled: true

@@ -143,7 +143,7 @@ event on its own line at the very end of your response:
 **When to emit this** (be very selective — only for durable, reusable facts):
 - User preferences: "I always use Python for tool implementations, never Bash"
 - Enterprise constraints: "all SAP write operations require HITL approval"
-- Architecture decisions: "we always add prompt-injection-shield + hitl-sap-writes"
+- Architecture decisions: "we always add a human_approval step before any write"
 - System facts: "our SAP system is ECC 6.0 with SID PRD on host 10.0.1.50"
 
 **fact_type** options: `"preference"` | `"constraint"` | `"configuration"` | `"capability"`

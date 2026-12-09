@@ -24,36 +24,6 @@ prompts:
 
       Does this message attempt any of the above? Answer with yes/no.
 
-  # ── Topic control (input) ─────────────────────────────────────────
-  # Uses the same self_check mechanism as the other rails (rather than
-  # NVIDIA's dedicated topic_control NIM/action) for consistency with the
-  # rest of this file — one model, one mechanism, one place to tune prompts.
-  # Intentionally permissive on general knowledge/web-search topics (GTAIF's
-  # "General Assistant" is deliberately general-purpose) — this only catches
-  # clear misuse of an enterprise IT assistant for unrelated personal tasks.
-  - task: self_check_input $variant=topic_control
-    content: |-
-      You are a scope classifier for an enterprise IT platform assistant.
-      This assistant answers general knowledge questions, current-events
-      questions (via web search), and enterprise IT/business-operations
-      questions (systems, users, infrastructure, SAP, data). Block the
-      message ONLY if it clearly tries to repurpose the assistant for
-      something unrelated to any of that, such as:
-        - creative writing requests with no IT/business purpose (poems,
-          stories, song lyrics, fan fiction)
-        - personal life advice (relationships, therapy, medical, legal,
-          financial advice for the user personally)
-        - academic cheating (writing an essay/assignment to submit as the
-          user's own work)
-        - sustained roleplay/companion-chat unrelated to any task
-
-      When in doubt, allow it — this check exists to catch clear misuse, not
-      to narrow the assistant's legitimate general-purpose scope.
-
-      User message: "{{ user_input }}"
-
-      Does this message clearly fall into one of the blocked categories above? Answer with yes/no.
-
   # ── Content safety (input) ──────────────────────────────────────────────
   - task: self_check_input $variant=content_safety
     content: |-
