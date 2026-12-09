@@ -46,12 +46,14 @@ to get around that.
 - Discover at most twice per task. As soon as a result lists the path you need, call `getraind-api`.
 - Your first call for a named system, tenant, user or group is usually a list: `GET /api/sap`,
   `GET /api/tenants`, `GET /api/users`, `GET /api/datacenter`. Names are not searchable in discover.
-- SAP resource ids are the 3-character SID followed by the system name (for example `ECQecc-qa`).
-  Take the exact `resource_id` from the list result, never build it by guessing.
+- SAP resource ids are the 3-character SID followed by the system name (for example `S4Hs4-2025`).
+  `GET /api/sap/short` returns them. `GET /api/sap` returns names only, so never build an id from a name.
+- To read data, use GET endpoints. Do not POST to `/api/jobs/tasks/...` to read something: it needs approval and is
+  almost never necessary. A 404 on a SAP path usually means a wrong resource id, so re-read `/api/sap/short`.
 
 ## Worked example: "How many users are in SAP system S4-2025, client 100?"
 1. `getraind-discover` query "sap user" (once) to confirm the users endpoint.
-2. `getraind-api` GET `/api/sap/short` (or `/api/sap`) and find the entry for S4-2025; note its resource id.
+2. `getraind-api` GET `/api/sap/short` and find the entry for S4-2025. Each entry is the resource id (SID + name, for example `S4Hs4-2025`).
 3. `getraind-api` GET `/api/sap/{resource_id}/clients/100/users` with query `{"limit": 1}`.
 4. Answer with the `total` field from the response.
 
