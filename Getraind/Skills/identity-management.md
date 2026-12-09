@@ -19,6 +19,7 @@ spec:
       description: "Call an endpoint as the signed-in user"
 
 usage:
+  triggers: ["invite", "group", "groups", "role", "roles", "tenant", "tenants", "permission", "permissions", "access"]
   when_to_use:
     - Questions about users, groups, tenants, roles or who has access to something
     - Requests to invite, add or remove people, or change group membership

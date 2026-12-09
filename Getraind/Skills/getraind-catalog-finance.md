@@ -10,6 +10,7 @@ metadata:
   tags: [getraind, catalog, finance, servicedesk]
 
 usage:
+  triggers: ["catalog", "subscription", "subscribed", "balance", "billing", "spend", "cost", "coupon", "ticket", "support case", "service desk", "finance"]
   when_to_use:
     - Questions about subscribed services, pricing or coupons
     - Balance, costs or billing

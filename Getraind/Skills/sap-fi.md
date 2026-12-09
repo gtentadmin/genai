@@ -10,6 +10,7 @@ metadata:
   tags: [sap, fi, bapi, tables]
 
 usage:
+  triggers: ["ledger", "g/l", "gl account", "journal", "open item", "open items", "company code", "accounting", "fi"]
   when_to_use:
     - Accounting, G/L, open items or company code questions
 ---

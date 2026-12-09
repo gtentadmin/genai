@@ -10,6 +10,7 @@ metadata:
   tags: [getraind, api, performance, patterns]
 
 usage:
+  triggers: ["how many", "count", "list all", "compare", "report"]
   when_to_use:
     - Any task needing more than one platform call
     - Counting, listing or comparing records

@@ -10,6 +10,7 @@ metadata:
   tags: [sap, mm, bapi, tables]
 
 usage:
+  triggers: ["material", "purchase order", "purchase requisition", "stock", "vendor", "inventory", "goods movement", "mm"]
   when_to_use:
     - Material, stock, purchasing or vendor questions
 ---

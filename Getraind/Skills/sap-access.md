@@ -10,6 +10,7 @@ metadata:
   tags: [sap, rfc, bapi, tables, access]
 
 usage:
+  triggers: ["sap", "s/4", "s4", "s4hana", "bapi", "rfc", "sid", "abap", "basis", "client"]
   when_to_use:
     - Any SAP question
     - Data that no ready-made platform endpoint returns

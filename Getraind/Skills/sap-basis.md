@@ -10,6 +10,7 @@ metadata:
   tags: [sap, basis, bapi, tables]
 
 usage:
+  triggers: ["transport", "batch job", "authorization", "authorisation", "sap role", "sap user", "release", "kernel", "work process", "locked", "logon", "components"]
   when_to_use:
     - SAP user, role or authorisation questions
     - Transport requests, batch jobs, system release or client information

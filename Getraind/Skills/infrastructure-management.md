@@ -19,6 +19,7 @@ spec:
       description: "Call an endpoint as the signed-in user"
 
 usage:
+  triggers: ["datacenter", "data center", "vm", "vms", "vcenter", "host", "hosts", "database", "hana"]
   when_to_use:
     - Questions about data centers, hosts or virtual machines
   not_for:

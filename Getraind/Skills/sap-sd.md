@@ -10,6 +10,7 @@ metadata:
   tags: [sap, sd, bapi, tables]
 
 usage:
+  triggers: ["sales order", "delivery", "deliveries", "billing", "customer", "invoice", "sd"]
   when_to_use:
     - Sales orders, deliveries, invoices or customer questions
 ---
