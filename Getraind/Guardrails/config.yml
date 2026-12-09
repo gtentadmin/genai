@@ -59,7 +59,7 @@ rails:
       - regex check input
       - self check input $variant=injection
       - self check input $variant=content_safety
-      - self check input $variant=topic_control
+      # topic_control removed: the local classifier blocked legitimate admin requests ("Lock the SAP user ...") and the scope it policed is not a security boundary.
   output:
     flows:
       - regex check output
