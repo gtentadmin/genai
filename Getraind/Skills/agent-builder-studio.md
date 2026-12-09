@@ -512,11 +512,16 @@ spec:
   tools:
     - id: web-search
       type: web_search
-    - id: getraind-users
-      type: getraind-users
+    - id: getraind-discover
+      type: getraind-discover
+    - id: getraind-api
+      type: getraind-api
 
-  skills:                            # optional
-    - id: sap-operations
+  skills:                            # optional: always in the prompt
+    - id: getraind-platform
+  skills_on_demand:                  # optional: listed by name, loaded with getraind-skill when needed
+    - sap-access
+    - sap-basis
 
   guidelines:                        # optional — injected as ## Operational Guidelines
     - professional-tone
@@ -553,7 +558,7 @@ topology:
       valid_routes: []               # leave empty to use platform defaults
       allowed_tools: []              # leave empty = unrestricted
       load_skills:                   # pre-inject skill .md files at compile time
-        - "Getraind/Skills/sap-operations.md"
+        - "Getraind/Skills/sap-access.md"
       prompt_path: ""                # optional: path to external .md that REPLACES
                                      # the inline # Node: section for this node
 
@@ -1228,7 +1233,7 @@ Before designing an agent that uses a skill or tool, read the primitive file:
 
 ```json
 {"tool": "filesystem", "operation": "filesystem.read",
- "params": {"path": "Getraind/Skills/sap-operations.md"}}
+ "params": {"path": "Getraind/Skills/sap-access.md"}}
 ```
 
 Or list all available agents:

@@ -21,7 +21,18 @@ spec:
       model: qwen3:8b   # informational only -- actual model is chosen by the
                         # LiteLLM "executor" alias's complexity-router, not this field
       temperature: 0.7
-  skills: [getraind-platform]
+  skills: [getraind-platform]          # always in the prompt
+  # Listed by name and description in the prompt; the model loads one with getraind-skill when it starts work in that area.
+  skills_on_demand:
+    - getraind-api-playbook
+    - identity-management
+    - infrastructure-management
+    - getraind-catalog-finance
+    - sap-access
+    - sap-basis
+    - sap-sd
+    - sap-mm
+    - sap-fi
   # getraind-api calls the portal's REST API as the signed-in user (delegated session,
   # default tenant): the portal's own RBAC and scope filtering decide what comes back,
   # the svc-ai-agent role is an extra ceiling, and state-changing calls pause for approval.
@@ -32,6 +43,8 @@ spec:
       type: getraind-discover
     - id: getraind-api
       type: getraind-api
+    - id: getraind-skill
+      type: getraind-skill
   observability:
     trace_enabled: true
 ---
