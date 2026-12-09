@@ -1,8 +1,8 @@
 ---
 metadata:
   type: prompt
-  slug: node-evaluator-wrapper
-  name: "Evaluator Wrapper"
+  slug: node-evaluator-format
+  name: "Evaluator Output Format"
   version: "1.0.0"
   description: >
     Frame placed before an evaluator node's criteria.

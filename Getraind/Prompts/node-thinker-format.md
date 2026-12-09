@@ -1,8 +1,8 @@
 ---
 metadata:
   type: prompt
-  slug: node-thinker-wrapper
-  name: "Thinker Wrapper"
+  slug: node-thinker-format
+  name: "Thinker Output Format"
   version: "1.0.0"
   description: >
     Frame placed before a thinker node's own instructions. {{tools}} is replaced with the tool list the node may use.

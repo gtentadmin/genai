@@ -6,7 +6,7 @@ metadata:
   version: "1.0.0"
   description: >
     Default evaluation criteria for evaluator nodes that do not declare a custom
-    # Node: section.  The structural XML wrapper (verdict/feedback/note tags) is
+    # Node: section.  The structural format (prompt node-evaluator-format) (verdict/feedback/note tags) is
     always injected by the node builder — this file defines what "good" looks like.
   author: getraind
   tags: [default, evaluator, quality, review, base-prompt]

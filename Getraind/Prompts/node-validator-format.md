@@ -1,8 +1,8 @@
 ---
 metadata:
   type: prompt
-  slug: node-validator-wrapper
-  name: "Validator Wrapper"
+  slug: node-validator-format
+  name: "Validator Output Format"
   version: "1.0.0"
   description: >
     Frame placed before a validator node's criteria.

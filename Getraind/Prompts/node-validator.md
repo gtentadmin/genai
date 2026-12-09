@@ -6,7 +6,7 @@ metadata:
   version: "1.0.0"
   description: >
     Default constraint rules for validator nodes that do not declare a custom
-    # Node: section.  The structural XML wrapper (verdict/reason tags) is always
+    # Node: section.  The structural format (prompt node-validator-format) (verdict/reason tags) is always
     injected by the node builder — this file defines the baseline constraints.
   author: getraind
   tags: [default, validator, constraint, safety, binary, base-prompt]

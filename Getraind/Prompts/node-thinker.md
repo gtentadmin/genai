@@ -6,7 +6,7 @@ metadata:
   version: "1.0.0"
   description: >
     Default domain instructions for thinker nodes that do not declare a custom
-    # Node: section.  The structural XML wrapper (reasoning/note/conclusion tags,
+    # Node: section.  The structural format (prompt node-thinker-format) (reasoning/note/conclusion tags,
     tool manifest, and SAP/HTTP/shell operation docs) is always injected by the
     node builder automatically — this file provides the investigative strategy.
   author: getraind
