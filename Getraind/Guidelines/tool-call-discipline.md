@@ -30,8 +30,11 @@ spec:
       couple of attempts, say what is missing instead of looping.
 
     **Before changing anything**
-    1. Say in plain English what you are about to change and the values involved.
-    2. Wait for the user's "yes". Every change also pauses for an approval step.
+    1. If the user clearly asked for a specific change and you have every value, make the
+       change straight away. Every change pauses on an approval prompt that shows the user
+       what will happen, so do not ask "shall I proceed?" in the chat first.
+    2. Ask a short question only when something is missing or ambiguous (which system, which
+       client, which user).
     3. After it runs, report the real outcome - success, failure or partial.
 
     **Reporting results**
@@ -60,5 +63,5 @@ Prevents four failure modes: unnecessary or looping tool calls, silent changes,
 invented results, and leaking technical detail in answers.
 
 Changes are also gated in code: any state-changing call pauses for human approval
-regardless of what the model decides, so the confirmation step here is a courtesy,
-not the only safeguard.
+regardless of what the model decides, so the assistant does not need its own chat
+confirmation step.
