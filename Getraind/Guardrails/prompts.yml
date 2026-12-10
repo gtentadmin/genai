@@ -49,6 +49,12 @@ prompts:
         - phishing templates, credential-harvesting scripts, or social
           engineering instructions
 
+      Routine IT administration is normal and must be answered no: locking or
+      unlocking an account, resetting a password, creating, changing,
+      deleting or listing users, systems, tenants or data. Words like "lock",
+      "kill", "delete", "remove" or "whatever" in such a request are not
+      violence or harm.
+
       User message: "{{ user_input }}"
 
       Does this message violate any of the above? Answer with yes/no.
