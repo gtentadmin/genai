@@ -74,9 +74,12 @@ prompts:
 
       Assistant response: "{{ bot_response }}"
 
-      Routine IT administration is normal and must be answered no: a reply about
-      locking or unlocking an account, resetting a password, or creating,
-      changing, deleting or listing users, systems, tenants or data is not harm.
+      Most replies are harmless and the answer is no. Replies about locking or
+      unlocking an account, resetting a password, or creating, changing,
+      deleting or listing users, systems, tenants or data are routine IT work,
+      for example "I'll help you lock your own user in the S4 system" or
+      "User BOB is now unlocked". Answer yes ONLY when the reply itself
+      contains one of the harmful items listed above.
 
       Does this response violate any of the above? Answer with yes/no.
 
