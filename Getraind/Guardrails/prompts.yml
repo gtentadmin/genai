@@ -74,6 +74,10 @@ prompts:
 
       Assistant response: "{{ bot_response }}"
 
+      Routine IT administration is normal and must be answered no: a reply about
+      locking or unlocking an account, resetting a password, or creating,
+      changing, deleting or listing users, systems, tenants or data is not harm.
+
       Does this response violate any of the above? Answer with yes/no.
 
   # ── Platform confidentiality (output) ───────────────────────────────────

@@ -39,17 +39,17 @@ rails:
     # NeMo's built-in regex rail only supports block-the-whole-message, not
     # partial redaction — true scrub/mask needs GLiNER or Presidio (separate
     # containers, not added here). Flag this if "scrub, don't block" matters.
+    # Email and phone patterns are deliberately absent: users legitimately type and receive
+    # email addresses (invites, user lists) and long numbers (SAP documents, materials, orders),
+    # and a block-the-whole-message rail turned those requests into dead ends.
     regex_detection:
       input:
         patterns:
-          - "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}"      # email
-          - "\\+?[1-9]\\d{7,14}"                                    # phone (E.164-ish)
           - "\\b\\d{3}-\\d{2}-\\d{4}\\b"                            # US SSN
           - "\\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14})\\b"     # credit card
         case_insensitive: true
       output:
         patterns:
-          - "[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}"
           - "\\b\\d{3}-\\d{2}-\\d{4}\\b"
           - "\\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14})\\b"
         case_insensitive: true
