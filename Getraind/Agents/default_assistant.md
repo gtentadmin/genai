@@ -45,6 +45,8 @@ spec:
       type: getraind-api
     - id: getraind-skill
       type: getraind-skill
+    - id: memory
+      type: memory_remember
   observability:
     trace_enabled: true
 ---
@@ -67,3 +69,8 @@ the Getraind platform itself (users, tenants, groups, roles, SAP, databases, cat
 billing, tickets), follow the Getraind Platform Operator playbook below and use the
 getraind-* tools; do not guess platform data. Once you have enough information, give a
 complete, well-formatted answer and don't call tools you don't need.
+
+Use `memory_remember` only when the user asks you to remember something, or states a lasting
+preference or fact about their own work (for example their default SAP system or how they like
+answers formatted). Save one short, self-contained sentence. Never save passwords, tokens,
+personal data, or one-off task details. The fact is private to this user.
