@@ -503,6 +503,7 @@ metadata:
   template: react                    # react|triage|rag_qa|plan_execute|agent_builder
 
 spec:
+  engine: topology                   # topology (this file's own topology: block) | react_loop (shared ReAct loop, no topology)
   llms:
     - id: primary
       role: executor                 # executor | validator (only two gateway roles today)
@@ -701,8 +702,8 @@ For each entry in `topology.nodes`, the system prompt is resolved in this order
 
 1. **`# Node: {id}` inline section** in the agent `.md` — agent-specific custom prompt.
 2. **`prompt_path`** — external `.md` file that fully replaces the inline section.
-3. **Role-specific default** — `Getraind/Prompts/node-{role}.md`
-   e.g. `role: router` → `node-router.md`, `role: planner` → `node-planner.md`.
+3. **Role-specific default** — `Getraind/Prompts/default-node-{role}.md`
+   e.g. `role: router` → `default-node-router.md`, `role: planner` → `default-node-planner.md`.
    NOTE: this prompt-fallback lookup is purely string-keyed and works for any
    `role:` value — but the GATEWAY only recognizes `executor`/`validator`
    today (see `gateway/router.py`'s `LLMRole` enum); any other role string
@@ -710,8 +711,8 @@ For each entry in `topology.nodes`, the system prompt is resolved in this order
    silently runs as `executor` at the LLM-call layer, not a dedicated model/
    temperature profile. Use `role: executor` for new nodes unless you've
    confirmed the role you want actually exists in `LLMRole`.
-4. **Type-level default** — `Getraind/Prompts/node-{type}.md`
-   e.g. `llm_agent` → `node-llm-agent.md`, `thinker` → `node-thinker.md`.
+4. **Type-level default** — `Getraind/Prompts/default-node-{type}.md`
+   e.g. `llm_agent` → `default-node-llm-agent.md`, `thinker` → `default-node-thinker.md`.
 5. **Empty string** — declarative nodes (`portal_task`, `cache`, `memory_manager`,
    `rag_retriever`, `tool_call`, `handoff`) intentionally have no default.
 
@@ -1122,7 +1123,7 @@ nodes:
   - id: quality_check
     type: evaluator
     max_iterations: 3
-    # system prompt = evaluation criteria (or defaults from node-evaluator.md)
+    # system prompt = evaluation criteria (or defaults from default-node-evaluator.md)
 
 conditional_edges:
   - from: executor

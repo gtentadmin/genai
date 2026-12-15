@@ -1,7 +1,7 @@
 ---
 metadata:
   type: prompt
-  slug: node-thinker
+  slug: default-node-thinker
   name: "Default — Thinker Node"
   version: "1.0.0"
   description: >

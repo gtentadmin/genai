@@ -1,7 +1,7 @@
 ---
 metadata:
   type: prompt
-  slug: node-validator
+  slug: default-node-validator
   name: "Default — Validator Node"
   version: "1.0.0"
   description: >

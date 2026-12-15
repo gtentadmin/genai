@@ -1,7 +1,7 @@
 ---
 metadata:
   type: prompt
-  slug: node-executor
+  slug: default-node-executor
   name: "Default — Executor Node"
   version: "1.0.0"
   description: >

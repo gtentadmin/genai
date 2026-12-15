@@ -1,7 +1,7 @@
 ---
 metadata:
   type: prompt
-  slug: node-evaluator
+  slug: default-node-evaluator
   name: "Default — Evaluator Node"
   version: "1.0.0"
   description: >

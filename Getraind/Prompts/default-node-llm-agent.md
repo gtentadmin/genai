@@ -1,7 +1,7 @@
 ---
 metadata:
   type: prompt
-  slug: node-llm-agent
+  slug: default-node-llm-agent
   name: "Default — LLM Agent Node"
   version: "1.0.0"
   description: >

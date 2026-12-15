@@ -1,7 +1,7 @@
 ---
 metadata:
   type: prompt
-  slug: node-router
+  slug: default-node-router
   name: "Default — Router Node"
   version: "1.0.0"
   description: >

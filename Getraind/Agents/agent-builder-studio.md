@@ -18,6 +18,7 @@ metadata:
   template: agent_builder
 
 spec:
+  engine: topology    # this agent compiles its own topology below (the other engine is react_loop)
   llms:
     - id: primary
       role: executor      # LLMRole only has executor/validator/embedder now
