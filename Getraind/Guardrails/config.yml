@@ -82,5 +82,5 @@ rails:
 #   LLMRails with only a log warning on an incompatible config). Scope as its
 #   own follow-up, likely a separate config dir, not bolted onto this one.
 #   GTAIF already has its own separate tool-call gate at the LangGraph layer
-#   (factory/react_graph.py's hitl node + sensitive_tools/safe_tools), so this
+#   (factory/engines/kernel.py's hitl node + sensitive_tools/safe_tools), so this
 #   isn't a security gap today — just a second, NeMo-level option not yet used.

@@ -59,7 +59,7 @@ are made as the signed-in user (in their default tenant), so the portal's own pe
 and scope rules decide what the agent can see or change, and the `svc-ai-agent` role is
 an additional ceiling.
 
-Runs on the shared react_loop engine (factory/react_graph.py) with native LLM
+Runs on the shared react_loop engine (factory/engines/kernel.py) with native LLM
 tool-calling. The `getraind-platform` skill holds the operating playbook.
 
 # Node: agent
