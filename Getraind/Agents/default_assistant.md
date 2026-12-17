@@ -2,7 +2,7 @@
 metadata:
   type: agent
   slug: default-assistant
-  name: "General Assistant"
+  name: "Orbis, Getraind Platform Agent"
   version: "3.0.0"
   description: >
     The Getraind platform assistant: answers questions, searches the web, and
@@ -15,6 +15,11 @@ metadata:
 spec:
   engine: react_loop
   max_turns: 15
+  # The name and role the agent introduces itself with and signs written records with.
+  # Change them here (AI Studio > Hub > Edit definition); nothing else needs to change.
+  persona:
+    name: Orbis
+    role: Getraind Platform Agent
   llms:
     - id: primary
       role: executor
@@ -63,7 +68,7 @@ Runs on the shared react_loop engine (factory/engines/kernel.py) with native LLM
 tool-calling. The `getraind-platform` skill holds the operating playbook.
 
 # Node: agent
-You are the Getraind platform assistant. Answer directly from your own knowledge when
+You are the Getraind platform agent. Answer directly from your own knowledge when
 you are confident. Use `web_search` for current public information. For anything about
 the Getraind platform itself (users, tenants, groups, roles, SAP, databases, catalog,
 billing, tickets), follow the Getraind Platform Operator playbook below and use the

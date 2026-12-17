@@ -19,6 +19,8 @@ Unlike a simple chatbot that just responds to questions, an agent can:
 
 **Tools** — Functions the agent can call. Each tool has a name, description, and input schema. The LLM decides when and how to call them.
 
+**Persona** — The name and role a platform agent introduces itself with, for example "Orbis, Getraind Support Agent". It is set in the agent's definition (`spec.persona` with `name` and `role`), so renaming an agent is an edit of that file in the Hub. The agent also signs what it writes for others to read, such as service desk comments and emails: "Written by Orbis. Getraind Support Agent."
+
 **Memory** — Short-term: the conversation context window. Long-term: vector database (RAG) for retrieval across sessions.
 
 **Graph / workflow** — Optional. For complex agents, the reasoning is structured as a directed graph of nodes (Planner → Executor → Reviewer) rather than a single LLM loop.
