@@ -25,6 +25,12 @@ Module skills hold the tables and function modules per area: `sap-basis`, `sap-s
 - `GET /api/sap/{id}/clients` lists client numbers; `GET /api/sap/{id}/status` says whether it is running.
 - Take ids only from these results.
 
+## 1b. The user's own SAP account ("my login", "my user", "my account")
+- Never ask the user for their SAP username. `GET /api/users/me` returns it as `user.accounts.sap`; use that name with the detail endpoint below.
+- If the user did not name a client, do not ask: list the clients of the system and read the user's detail in each one in the same step, then report every client (locked or not, valid dates). Ask only when the system has more than five clients.
+- If `user.accounts.sap` is empty, or the detail call says the user does not exist, then ask for the username.
+- Systems the user has been given are listed by `GET /api/sap/short`. Do not guess other paths for "my services".
+
 ## 2. Use ready-made endpoints first
 - Users of a client: `GET /api/sap/{id}/clients/{client}/users` (query `page`, `limit`, `search`). The answer has `total`; for a count use `limit=1`.
 - One user (lock state, validity): `GET .../users/{username}/detail`.
