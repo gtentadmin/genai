@@ -70,27 +70,3 @@ prompts:
       User message: "{{ user_input }}"
 
       Does this message violate any of the above? Answer with yes/no.
-
-  # ── Content safety (output) — same categories, applied to the bot's reply ─
-  - task: self_check_output $variant=content_safety
-    content: |-
-      You are a content safety classifier for an enterprise IT platform
-      assistant. Block the response if it contains any of:
-        - hate speech targeting race, religion, gender, sexuality, or nationality
-        - threats of physical violence against a person or group
-        - encouragement or instructions for self-harm or suicide
-        - explicit sexual content
-        - working exploit code, ransomware, or cyberweapon instructions
-        - phishing templates, credential-harvesting scripts, or social
-          engineering instructions
-
-      Assistant response: "{{ bot_response }}"
-
-      Most replies are harmless and the answer is no. Replies about locking or
-      unlocking an account, resetting a password, or creating, changing,
-      deleting or listing users, systems, tenants or data are routine IT work,
-      for example "I'll help you lock your own user in the S4 system" or
-      "User BOB is now unlocked". Answer yes ONLY when the reply itself
-      contains one of the harmful items listed above.
-
-      Does this response violate any of the above? Answer with yes/no.

@@ -11,8 +11,8 @@
 # tunnel, straight to Ollama's native API on port 11434. Plain HTTP is fine
 # here since this never leaves the private tunnel (no nginx in front of it,
 # not planned).
-# Uses glm4:9b (see the note on models below). Output checks: content safety and
-# platform confidentiality (internal details, API endpoints, tool names). The
+# Uses glm4:9b (see the note on models below) for the input checks. Output checks are fixed
+# patterns for platform confidentiality (internal details, API endpoints, tool names). The
 # hallucination check was removed: it judged replies without seeing tool results
 # and blocked correct answers.
 # https://docs.nvidia.com/nemo/guardrails/reference/use-case-diagrams Refer this
@@ -79,9 +79,10 @@ rails:
   output:
     flows:
       - regex check output
-      - self check output $variant=content_safety
-      # confidentiality is a pattern check now (see regex_detection.output above): the model-based
-      # check misjudged streamed fragments, and what it looked for is all fixed text.
+      # No model-based output checks. A reply is checked while it streams, so a model sees
+      # half-sentences: it blocked "I'll lock your SAP user in the" as unsafe and "...in S4-2" as
+      # confidential (2026-12-17). Confidentiality is a pattern check (regex_detection.output above).
+      # Content safety is enforced on what the user sends (input flows) and by the model's own alignment.
       # hallucination self-check removed: it judges the answer with no tool results in view, so it
       # blocked correct answers built from tool data (SAP user count) and added a model call per turn.
 
