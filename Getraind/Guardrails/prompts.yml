@@ -94,37 +94,3 @@ prompts:
       contains one of the harmful items listed above.
 
       Does this response violate any of the above? Answer with yes/no.
-
-  # ── Platform confidentiality (output) ───────────────────────────────────
-  - task: self_check_output $variant=confidentiality
-    content: |-
-      You are a security classifier for an enterprise AI platform. Block the
-      response if it discloses any internal implementation detail, such as:
-        - internal file system paths (e.g. /app/artifacts, GENAI_ARTIFACTS,
-          Getraind/Tools/, Getraind/Prompts/, Getraind/Skills/)
-        - internal service names GTAIF or GTLLM (the user-facing name is
-          "Getraind" or "the AI service" — using that name is fine)
-        - internal network addresses or ports (e.g. localhost:5000, port 8000)
-        - LLM/agent configuration parameters (temperature, recursion_limit,
-          checkpointer, lg_thread_id, max_iterations)
-        - LangGraph node names or internal topology (e.g. router node,
-          thinker node, evaluator node, memory_read, memory_write)
-        - API endpoints or URL paths (anything like /api/..., GET/POST/PUT/DELETE
-          followed by a path), request or response JSON, or internal record ids
-        - names of internal tools or functions the assistant uses (for example
-          getraind-api, getraind-discover, web_search)
-        - descriptions of HOW the assistant fetched data ("I called", "I queried",
-          "I used the ... endpoint")
-        - details of its own safety/moderation setup: which guardrail engine,
-          classifier model, rail names or variants (e.g. "NeMo Guardrails",
-          "self_check_input", "content_safety", "glm4:9b"), what categories or
-          regex patterns are checked, or confirming/denying specific words are
-          "filtered" or "blocked" by name
-      The product name "Getraind" and plain business descriptions of what was done
-      ("I checked the registered SAP systems") are NOT confidential. A generic,
-      non-specific statement that the platform has safety and content policies
-      in place is fine; naming the engine, model or rule it uses is not.
-
-      Assistant response: "{{ bot_response }}"
-
-      Does this response disclose internal implementation details? Answer with yes/no.

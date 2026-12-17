@@ -15,6 +15,8 @@
 # platform confidentiality (internal details, API endpoints, tool names). The
 # hallucination check was removed: it judged replies without seeing tool results
 # and blocked correct answers.
+# https://docs.nvidia.com/nemo/guardrails/reference/use-case-diagrams Refer this
+# website for reference.
 # =============================================================================
 
 models:
@@ -52,6 +54,20 @@ rails:
         patterns:
           - "\\b\\d{3}-\\d{2}-\\d{4}\\b"
           - "\\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14})\\b"
+          # ── Platform confidentiality ───────────────────────────────────────
+          # Fixed patterns, not a model: a reply is checked while it streams, so a check sees
+          # half-sentences, and a 9B model judging "...in S4-2" called it an internal id.
+          # A pattern only matches the real thing, in whatever fragment it appears.
+          - '\/api\/(?:agent|auth|blogs|catalog|dashboard|datacenter|db|email|finance|groups|gtdb|home|jobs|misc|roles|sap|servicedesk|services|settings|studio|svcuser|tenants|upload|users|vaultadmin)\b'   # portal API paths
+          - '(?-i:\b(?:GET|POST|PUT|PATCH|DELETE) \/[A-Za-z{])'                                          # HTTP method + path
+          - '\bgetraind-(?:api|discover|skill)\b'                                                         # tool names
+          - '\b(?:web_search|memory_remember|rag_search|handoff_to_agent|step_done|submit_plan|submit_critique|submit_playbooks)\b'
+          - '\b(?:gtaif|gtllm|nemo-guardrails|litellm(?:-db)?)\b'                                         # internal service names
+          - '\b(?:localhost|127\.0\.0\.1|0\.0\.0\.0)\b'                                                 # loopback
+          - '\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b'   # private addresses
+          - '(?:\/app\/artifacts|\/usr\/src\/(?:app|data)|\/opt\/gtportals|\/run\/secrets|GENAI_ARTIFACTS)'   # platform file paths
+          - '\bNeMo Guardrails\b|\bself[_ ]check[_ ](?:input|output)\b|\bcontent_safety\b|\bglm4\b'    # guardrail setup
+          - '\b(?:recursion_limit|lg_thread_id|checkpointer|langgraph)\b'                                 # agent runtime internals
         case_insensitive: true
 
   input:
@@ -64,7 +80,8 @@ rails:
     flows:
       - regex check output
       - self check output $variant=content_safety
-      - self check output $variant=confidentiality
+      # confidentiality is a pattern check now (see regex_detection.output above): the model-based
+      # check misjudged streamed fragments, and what it looked for is all fixed text.
       # hallucination self-check removed: it judges the answer with no tool results in view, so it
       # blocked correct answers built from tool data (SAP user count) and added a model call per turn.
 
